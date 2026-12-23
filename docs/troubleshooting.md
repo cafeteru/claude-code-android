@@ -530,7 +530,7 @@ Your chats, login and settings stay. On some older phones it also adds a Termux 
 <details>
 <summary><strong>Why it happens (background, optional)</strong></summary>
 
-Release 3.0.0 gives every program Claude starts Termux's execution support, a library for Termux's own programs. Claude's search tools are Claude's binary started again under another name (`rg`, `ugrep` or `bfs`), and that binary can't load the library. 3.1.0 sends those starts through the launcher, which swaps in a helper that binary can load. Android 8 and 10 also stop Claude's built-in ripgrep for a system call they don't allow (`openat2`), so on those phones Claude uses Termux's `ripgrep` (`USE_BUILTIN_RIPGREP=0` in `~/.claude/settings.json`).
+Release 3.0.0 gives every program Claude starts Termux's execution support, a library for Termux's own programs. Claude's search tools are Claude's binary started again under another name (`rg`, `ugrep` or `bfs`), and that binary can't load the library. 3.1.0 sends those starts through the launcher, which swaps in a helper that binary can load. Some phones also stop Claude's built-in ripgrep with `Bad system call` (seen on Android 8, 10 and a OnePlus on Android 15), so on those phones Claude uses Termux's `ripgrep` (`USE_BUILTIN_RIPGREP=0` in `~/.claude/settings.json`).
 
 **Still not fixed:** a glibc program you run yourself from Claude's Bash tool, such as `$PREFIX/glibc/bin/patchelf`, fails to start with `error while loading shared libraries: libdl.so`. Clear the preload for that command: `env -u LD_PRELOAD $PREFIX/glibc/bin/patchelf --version`.
 
@@ -848,7 +848,7 @@ spawn /data/data/com.termux/files/usr/lib/node_modules/@anthropic-ai/claude-code
 
 Search tools (Grep, Glob) and slash commands that depend on them crash immediately. Claude Code may fall back to slower methods or simply fail the operation.
 
-**Affected:** v2.x installs and the pinned 2.1.112 only. The native install (Path A, 2.9 and later) has search built into its binary, so it needs no `rg` file, env var or symlink. The exception is Android 8 and 10, where the installer adds Termux's `ripgrep` and a setting that uses it.
+**Affected:** v2.x installs and the pinned 2.1.112 only. The native install (Path A, 2.9 and later) has search built into its binary, so it needs no `rg` file, env var or symlink. The exception is phones that stop the built-in search (seen on Android 8, 10 and a OnePlus on Android 15), where the installer adds Termux's `ripgrep` and a setting that uses it.
 
 **Recovery (v2.x / pinned 2.1.112):** Run `scripts/fix-ripgrep.sh`. It installs system ripgrep and symlinks it onto the exact vendored path Claude Code looks for, unlocking and relocking the folder it writes to as it goes:
 
