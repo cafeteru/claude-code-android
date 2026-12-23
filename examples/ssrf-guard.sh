@@ -98,22 +98,32 @@ PARSED=$(node -e '
     if (isBracketed) h = h.slice(1, -1);
     let ipv6Flag = isBracketed;
 
-    // IPv4-mapped IPv6: ::ffff:X:Y (hex form after Node normalization) or
-    // ::ffff:a.b.c.d. Unwrap to plain IPv4 so IPv4 range checks apply.
-    if (isBracketed && h.startsWith("::ffff:")) {
-      const tail = h.slice(7);
-      if (/^\d+\.\d+\.\d+\.\d+$/.test(tail)) {
-        h = tail;
-        ipv6Flag = false;
-      } else {
-        const m = tail.match(/^([0-9a-f]+):([0-9a-f]+)$/);
-        if (m) {
-          const hi = parseInt(m[1], 16);
-          const lo = parseInt(m[2], 16);
-          h = [(hi >> 8) & 255, hi & 255, (lo >> 8) & 255, lo & 255].join(".");
-          ipv6Flag = false;
-        }
+    // Some IPv6 forms carry an IPv4 address. Unwrap them so the IPv4 range
+    // checks apply. The parser has already written the address as hex groups.
+    if (isBracketed) {
+      const [head, tail] = h.split("::").map((p) => (p ? p.split(":") : []));
+      const fill = tail ? Array(8 - head.length - tail.length).fill("0") : [];
+      const g = [...head, ...fill, ...(tail || [])].map((x) => parseInt(x, 16));
+      const zero = (from, to) => g.slice(from, to).every((x) => x === 0);
+      const quad = (hi, lo) => [hi >> 8, hi & 255, lo >> 8, lo & 255].join(".");
+      let v4 = null;
+      if (
+        (zero(0, 5) && g[5] === 0xffff) || // IPv4-mapped ::ffff:0:0/96
+        (zero(0, 4) && g[4] === 0xffff && g[5] === 0) || // translated ::ffff:0:0:0/96
+        (zero(0, 6) && (g[6] !== 0 || g[7] > 1)) || // compatible, not :: or ::1
+        (g[0] === 0x64 && g[1] === 0xff9b && zero(2, 6)) // NAT64 64:ff9b::/96
+      ) {
+        v4 = quad(g[6], g[7]);
+      } else if (g[0] === 0x2002) {
+        v4 = quad(g[1], g[2]); // 6to4 2002::/16
       }
+      if (v4) {
+        h = v4;
+        ipv6Flag = false;
+      }
+    } else {
+      // "localhost." names the same host as "localhost".
+      h = h.replace(/\.+$/, "");
     }
 
     console.log("scheme=" + u.protocol.replace(":", ""));
@@ -140,7 +150,7 @@ fi
 
 # --- Blocked hostnames ---
 case "$HOST" in
-  localhost|0.0.0.0)
+  localhost|*.localhost|0.0.0.0)
     block "Loopback/localhost address ($HOST)."
     ;;
   metadata.google.internal|metadata.internal|metadata.goog)
@@ -169,13 +179,18 @@ if [ "$IS_IPV6" = "1" ]; then
     block "IPv6 unique local address (fc00::/7)."
   fi
 
-  # IPv4-mapped (::ffff:x.x.x.x): unwrap and fall through to IPv4 checks
-  if [[ "$HOST" =~ ^::ffff: ]]; then
-    HOST="${HOST#::ffff:}"
-  else
-    # Any other IPv6 address is treated as public
-    exit 0
+  # NAT64 local-use 64:ff9b:1::/48
+  if [[ "$HOST" =~ ^64:ff9b:1: ]]; then
+    block "IPv6 local-use translation address (64:ff9b:1::/48)."
   fi
+
+  # Multicast ff00::/8
+  if [[ "$HOST" =~ ^ff[0-9a-f]{2}: ]]; then
+    block "IPv6 multicast address (ff00::/8)."
+  fi
+
+  # Any other IPv6 address is treated as public
+  exit 0
 fi
 
 # --- IPv4 range checks ---
@@ -203,6 +218,7 @@ if [[ "$HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   [ "$O1" = "198" ] && [ "$O2" = "51" ] && [ "$O3" = "100" ] && block "Documentation range (198.51.100.0/24 TEST-NET-2)."
   [ "$O1" = "203" ] && [ "$O2" = "0" ] && [ "$O3" = "113" ] && block "Documentation range (203.0.113.0/24 TEST-NET-3)."
   [ "$O1" = "198" ] && [ "$O2" -ge 18 ] && [ "$O2" -le 19 ] && block "Benchmarking range (198.18.0.0/15)."
+  [ "$O1" -ge 224 ] && [ "$O1" -le 239 ] && block "Multicast range (224.0.0.0/4)."
   [ "$O1" -ge 240 ] && block "Reserved range (240.0.0.0/4)."
   [ "$O1" = "255" ] && [ "$O2" = "255" ] && [ "$O3" = "255" ] && [ "$O4" = "255" ] && block "Broadcast address (255.255.255.255)."
 fi

@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-(No unreleased changes yet.)
+### Fixed
+
+- The optional [SSRF guard](docs/add-ons/ssrf-guard.md) example now blocks `localhost.` and `*.localhost`, multicast addresses, and internal IPv4 addresses written as IPv6. If you copied the script earlier, copy it again.
 
 ## [3.1.0] - 2026-12-20
 
