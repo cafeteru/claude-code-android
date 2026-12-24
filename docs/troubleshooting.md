@@ -95,7 +95,7 @@ claude --update-now
 That requests another download and verification; the launcher adopts the candidate only if its checks allow it. If it still reports a problem, refresh the launcher itself, which also delivers the current launcher with the lock (added in 2.9.4) that stops two launches from colliding:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install.sh -o install.sh
 bash install.sh
 ```
 
@@ -149,7 +149,7 @@ You may also see apt report that a repository "does not have a Release file," wh
 
 **You have two choices:**
 
-1. **Keep this Termux and run Claude Code in Ubuntu ([Path B](install.md#path-b-proot-distro-ubuntu)).** Not fully tested: it installed on one phone, but sign-in and real use weren't checked. A [community report](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/12) describes it working, so it is likely to work, but it is not the recommended setup.
+1. **Keep this Termux and run Claude Code in Ubuntu ([Path B](install.md#path-b-proot-distro-ubuntu)).** Not fully tested: it installed on one phone, but sign-in and real use weren't checked. A community report describes it working, so it is likely to work, but it is not the recommended setup.
 2. **Switch to Termux from F-Droid or GitHub, then run the installer again.** The builds are signed differently, so Android can't install one over the other. You uninstall the Play build first, and that erases everything inside Termux:
    1. Back up what you want to keep: your projects, and `~/.claude` if you want your Claude settings and chats. The archive below goes to shared storage, which other apps can read, and holds your whole home folder, such as SSH keys. Delete it once you have restored. A linked folder is saved only as a link, so copy any linked project into your home folder first. One way, in Termux, leaving out the Claude login file (you sign in again afterward), then listing what the archive holds:
       ```bash
@@ -251,7 +251,7 @@ or a `Segmentation fault` message that links to `bun.report`. Tellingly, `claude
 **First, re-run this repo's installer.** It refreshes the launcher in place, tests it with a version already on your phone, then checks once for a newer release. Your login and other settings remain; `autoUpdates` becomes `false` and Termux's execution support is added for tool commands.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install.sh -o install.sh
 bash install.sh
 ```
 
@@ -264,7 +264,7 @@ Then start Claude Code the normal way. The refreshed launcher tests startup for 
 **Keep a separate copy of `~/.claude/settings.json` first.** The pinned installer adds a setting to it that turns updates off. It does not change your login.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install-pinned.sh -o install-pinned.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install-pinned.sh -o install-pinned.sh
 bash install-pinned.sh
 ```
 
@@ -302,7 +302,7 @@ It shows up on `claude`, `claude --version`, and `claude mcp list`, but not on `
 **Fix it:** refresh the launcher. Since 3.0.0 it loads no DNS helper at startup, so there is no walk to print the line:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install.sh -o install.sh
 bash install.sh
 ```
 
@@ -399,7 +399,7 @@ Failed to connect to api.anthropic.com: ETIMEOUT
 
 even though `curl https://api.anthropic.com/` connects fine over both IPv4 and IPv6. It is often **intermittent** (fine one launch, hung the next) and is unrelated to your Claude Code version or to running as root. (On an already-logged-in session it may instead surface as an API error when you send a message.)
 
-**Fix:** close Claude and start it again; the hang has often been intermittent. Check that `curl -sI https://api.anthropic.com/` connects. If it keeps happening, [open a bug report](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=bug_report.yml) with the output of `claude --version`, your Android version and the exact message.
+**Fix:** close Claude and start it again; the hang has often been intermittent. Check that `curl -sI https://api.anthropic.com/` connects. If it keeps happening, [open a bug report](https://github.com/cafeteru/claude-code-android/issues/new?template=bug_report.yml) with the output of `claude --version`, your Android version and the exact message.
 
 **On older launchers:** launchers 2.9.3 to 2.9.5 worked around this hang by loading a DNS helper, `~/.local/share/claude/setdns.js`, through `BUN_OPTIONS`. Claude Code 2.1.339 and later ignore that helper, so it no longer does anything, and since 3.0.0 the launcher doesn't load it. Re-running `install.sh` replaces the launcher with one that doesn't load it. A leftover `setdns.js` is unused and safe to delete.
 
@@ -488,8 +488,6 @@ Error: EMFILE, too many open files
   ```
   It replaces the default `/` and `-` keys with DRAWER and KEYBOARD. If you already customized the row, just add `'KEYBOARD'` to it.
 
-[Details and upstream reports](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/13).
-
 <details>
 <summary><strong>Why it happens (background, optional)</strong></summary>
 
@@ -519,7 +517,7 @@ On older phones it can say `Bad system call` during a search instead.
 **Fix:** close Claude, then download the installer again and run it in Termux. Don't reuse an `install.sh` you saved earlier; that one installs the old release.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install.sh -o install.sh
 bash install.sh
 ```
 
@@ -853,7 +851,7 @@ Search tools (Grep, Glob) and slash commands that depend on them crash immediate
 **Recovery (v2.x / pinned 2.1.112):** Run `scripts/fix-ripgrep.sh`. It installs system ripgrep and symlinks it onto the exact vendored path Claude Code looks for, unlocking and relocking the folder it writes to as it goes:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/scripts/fix-ripgrep.sh -o fix-ripgrep.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/scripts/fix-ripgrep.sh -o fix-ripgrep.sh
 bash fix-ripgrep.sh
 ```
 

@@ -29,7 +29,7 @@ I would rather say this plainly than decline your PR after the fact. These are m
 
 ## Reporting bugs
 
-Use the [bug report template](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=bug_report.yml). Before you file, check [docs/troubleshooting.md](../docs/troubleshooting.md) first: most reports fall into a handful of common issues like launch crashes, DNS hangs, search failures, and sign-in trouble on older Android versions, and each has a fix written up.
+Use the [bug report template](https://github.com/cafeteru/claude-code-android/issues/new?template=bug_report.yml). Before you file, check [docs/troubleshooting.md](../docs/troubleshooting.md) first: most reports fall into a handful of common issues like launch crashes, DNS hangs, search failures, and sign-in trouble on older Android versions, and each has a fix written up.
 
 The form asks for a small common set of facts and then path-specific diagnostics. At minimum, include:
 
@@ -45,7 +45,7 @@ Before posting output, remove access tokens, email addresses, usernames, project
 
 ## Reporting device compatibility
 
-Use the [device report template](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=device_report.yml). For a "does it run on my phone" guide, this is the single most useful contribution, and a working report is worth just as much as a broken one. If you got Claude Code running on a device or Android version I have not tested, I want to hear it.
+Use the [device report template](https://github.com/cafeteru/claude-code-android/issues/new?template=device_report.yml). For a "does it run on my phone" guide, this is the single most useful contribution, and a working report is worth just as much as a broken one. If you got Claude Code running on a device or Android version I have not tested, I want to hear it.
 
 ## Testing and verification
 

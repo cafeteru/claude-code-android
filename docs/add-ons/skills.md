@@ -34,7 +34,7 @@ In ordinary Termux, install Git if needed, then clone the public repository and 
 
 ```bash
 pkg install git
-git clone https://github.com/ferrumclaudepilgrim/claude-code-android.git
+git clone https://github.com/cafeteru/claude-code-android.git
 cd claude-code-android
 ```
 

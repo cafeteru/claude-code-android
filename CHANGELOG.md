@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- This repository is now maintained separately: the install commands and links point to `cafeteru/claude-code-android`.
+
 ### Added
 
 - The installers and the launcher check that each Claude Code release from 2.1.89 is signed by Anthropic. The installer now installs `gnupg` for this. Run the install commands again to get it.
@@ -24,7 +28,7 @@ Also new: `claude --cca-version` shows which release of this repo you have.
 
 ### Added
 
-- `claude --cca-version` prints which release of this repo you have. Each installer also prints its own ([PR #16](https://github.com/ferrumclaudepilgrim/claude-code-android/pull/16)). Thanks to @ChaliceChore.
+- `claude --cca-version` prints which release of this repo you have. Each installer also prints its own. Thanks to @ChaliceChore.
 - `tests/verify-claims.sh` now checks Claude's search, with no login needed.
 
 ### Changed
@@ -34,7 +38,7 @@ Also new: `claude --cca-version` shows which release of this repo you have.
 
 ### Fixed
 
-- Claude's search: the Grep and Glob tools, and `grep` and `find` in its Bash tool. The fix uses two of gtbuchanan's source files ([how it works](native/README.md)). @ChaliceChore also reported the failure, on a Pixel 8a, in [PR #16](https://github.com/ferrumclaudepilgrim/claude-code-android/pull/16).
+- Claude's search: the Grep and Glob tools, and `grep` and `find` in its Bash tool. The fix uses two of gtbuchanan's source files ([how it works](native/README.md)). @ChaliceChore also reported the failure, on a Pixel 8a.
 - Search on Android 8 and 10, which block Claude's built-in search program. The installer tests for this and adds Termux's `ripgrep` where it is needed.
 - If an install fails or you stop it with Ctrl+C, your Claude settings go back to how they were.
 - If `install-pinned.sh` fails or you stop it, you get your previous `claude` command back. Before, a failed download left you without one. If Android kills it partway, run it again and it shows the command that puts yours back.
@@ -54,7 +58,7 @@ Current Claude Code runs natively on Android 8 and 10 again (tested on the Galax
 - Launch-time updates shown on screen, so a slow download no longer looks like a hang. Ctrl+C skips the update and starts the version you have.
 - A stop for Termux from Google Play, where Path A can't run, before anything changes. It points to Path B or to Termux from F-Droid or GitHub.
 - A small compiled helper, built on gtbuchanan's MIT-licensed execpath shim ([source and license](native/README.md)), so portable scripts and Claude's search work together. Nothing is compiled on the phone.
-- A troubleshooting entry for the on-screen keyboard that won't reopen in fullscreen programs such as Claude Code or tmux ([issue #13](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/13)).
+- A troubleshooting entry for the on-screen keyboard that won't reopen in fullscreen programs such as Claude Code or tmux.
 - Host tests for the installer questions, install routing and the compiled helper. The metadata check also compares the `VERSION` file.
 
 ### Changed
@@ -77,8 +81,8 @@ Current Claude Code runs natively on Android 8 and 10 again (tested on the Galax
 
 ### Fixed
 
-- Current Claude Code starts natively on Android 8 and 10, where earlier native releases failed. [Issue #5](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/5) reports the same failure on a Lenovo Tab M10; the fix is not yet confirmed there.
-- A `claude` started from a Claude session in another folder starts again. Reported by BzNdevOps in [issue #15](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/15).
+- Current Claude Code starts natively on Android 8 and 10, where earlier native releases failed. A community report describes the same failure on a Lenovo Tab M10; the fix is not yet confirmed there.
+- A `claude` started from a Claude session in another folder starts again. Reported by BzNdevOps.
 - Scripts that start with `#!/usr/bin/env` run directly again under the launcher. Launchers 2.9.1 to 2.9.5 broke them.
 - `migrate.sh` removes the pinned install only after the new launcher is in place, and a re-run installer replaces the launcher only with one that starts.
 - `scripts/check-termux-env.sh` reads free space again; it always showed `?M`.
@@ -319,7 +323,7 @@ The v2.7.0 install kept two additional layers that v2.8.0 incorrectly removed as
 
 Audit-driven cleanup release. Documentation tightened to match empirical device behavior. Test suite rewritten to produce deterministic PASS/FAIL/SKIP verdicts; verified end to end on four lab devices spanning Android 8, 10, 13, and 17 Beta. FAQ added for decision-shaped questions; troubleshooting refined for symptom-shaped entries with cross-links between the two. The Path A pin to 2.1.112 against upstream regression [#50270](https://github.com/anthropics/claude-code/issues/50270) remains in effect. Path B continues to install upstream-latest claude inside proot-Ubuntu cleanly.
 
-This change is a major shift to `install.sh` and the user-facing instructions around it. The goal is to bring the install down to the bare minimum needed for Claude Code to run successfully without persistent error inside Termux. It does not install packages or dependencies a standard Claude Code user would use -- common ones like `git`, GitHub CLI (`gh`), `curl`, `ripgrep`, `termux-api`, and `jq` are NOT installed. Install whatever you need yourself with `pkg install <name>`. After running `install.sh`, you type `claude` -- the same command you would on a PC. If you have an error with this update, please [open an issue](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=bug_report.md) immediately. The previous v2.7.0 `install.sh` is preserved at [v2.7.0/install.sh](https://github.com/ferrumclaudepilgrim/claude-code-android/blob/v2.7.0/install.sh) for comparison.
+This change is a major shift to `install.sh` and the user-facing instructions around it. The goal is to bring the install down to the bare minimum needed for Claude Code to run successfully without persistent error inside Termux. It does not install packages or dependencies a standard Claude Code user would use -- common ones like `git`, GitHub CLI (`gh`), `curl`, `ripgrep`, `termux-api`, and `jq` are NOT installed. Install whatever you need yourself with `pkg install <name>`. After running `install.sh`, you type `claude` -- the same command you would on a PC. If you have an error with this update, please open an issue immediately. The previous v2.7.0 `install.sh` is preserved at `v2.7.0/install.sh` for comparison.
 
 ### Added
 - `docs/faq.md` covering install gotchas (Play Protect on Termux APK install, mirror selection, the `Y/I/N/O/D/Z` dpkg prompt), path-choice decisions, and the Android-version OAuth auto-open cutoff (verified on Android 8 / 10 / 13 / 17 Beta)

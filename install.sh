@@ -508,7 +508,7 @@ smoke_test() {
 # Optional package sets. Required packages are installed separately, always.
 CC_DEV_PKGS="git gh wget python openssh tree make clang file xxd htop bat fzf poppler tmux"
 CC_API_PKGS="termux-api"
-CC_REPO_URL="https://github.com/ferrumclaudepilgrim/claude-code-android"
+CC_REPO_URL="https://github.com/cafeteru/claude-code-android"
 
 # Google Play Termux can't run the glibc programs Path A needs; Android blocks
 # them. Stop before anything changes.
@@ -840,8 +840,8 @@ cc_keep_records(){
 # Other ways to run Claude Code, shown when it cannot start on this phone.
 cc_other_paths(){
   info "Other ways to run Claude Code on this phone:"
-  info "  Path B, Ubuntu in proot-distro: https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/docs/install.md#path-b-proot-distro-ubuntu"
-  info "  Legacy pinned Claude Code 2.1.112: https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/install-pinned.sh"
+  info "  Path B, Ubuntu in proot-distro: https://github.com/cafeteru/claude-code-android/blob/main/docs/install.md#path-b-proot-distro-ubuntu"
+  info "  Legacy pinned Claude Code 2.1.112: https://github.com/cafeteru/claude-code-android/blob/main/install-pinned.sh"
 }
 
 # After the optional packages, run claude again, so the version reported at
@@ -932,7 +932,7 @@ if [ "$state" = pinned ]; then
   info "An older pinned v2.x install is present."
   info "To upgrade WITHOUT losing your sessions, login, or settings, use the"
   info "migration script instead of this installer:"
-  printf '\n    curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/migrate.sh -o migrate.sh\n    bash migrate.sh\n\n'
+  printf '\n    curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/migrate.sh -o migrate.sh\n    bash migrate.sh\n\n'
   info "This installer does not remove npm installs; migrate.sh does that safely."
   exit 0
 fi

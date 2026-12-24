@@ -33,7 +33,7 @@ RESULTS="$OUT_DIR/$RUN_ID.tsv"
 WORK="$HOME/.cache/claude-code-android-matrix"
 VERSIONS="$HOME/.local/share/claude/versions"
 NPM_PKG="${PREFIX:-}/lib/node_modules/@anthropic-ai/claude-code"
-REPO_URL="https://github.com/ferrumclaudepilgrim/claude-code-android"
+REPO_URL="https://github.com/cafeteru/claude-code-android"
 if ! mkdir -p "$OUT_DIR" "$WORK"; then
   printf 'HARNESS_ERROR: cannot create output/work directories\n' >&2
   exit 2

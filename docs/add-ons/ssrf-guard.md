@@ -62,7 +62,7 @@ Or download the public script, then read it before registering the hook:
 
 ```bash
 mkdir -p ~/.claude/hooks
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/examples/ssrf-guard.sh \
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/examples/ssrf-guard.sh \
   -o ~/.claude/hooks/ssrf-guard.sh
 chmod +x ~/.claude/hooks/ssrf-guard.sh
 ```

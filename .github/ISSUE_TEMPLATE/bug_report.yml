@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for filing this. The more of the environment fields you can fill in, the faster I can work out what is going on. If a field does not apply to your install path, leave it blank. If you are not sure which install path you used, see the [Choose an install path](https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/README.md#choose-an-install-path) section.
+        Thanks for filing this. The more of the environment fields you can fill in, the faster I can work out what is going on. If a field does not apply to your install path, leave it blank. If you are not sure which install path you used, see the [Choose an install path](https://github.com/cafeteru/claude-code-android/blob/main/README.md#choose-an-install-path) section.
 
         Run commands in the environment where Claude Code failed: ordinary Termux for Path A, inside Ubuntu for Path B, or inside the Linux development environment for Path C. Before posting output, remove tokens, email addresses, usernames, project paths, local IP addresses, pairing codes, notification contents, and other personal data. Never post credentials, SSH keys, or a complete environment dump.
   - type: input
@@ -35,7 +35,7 @@ body:
     id: install-path
     attributes:
       label: Install path
-      description: Which of the three paths were you running when it broke? The paths are defined in the README [Choose an install path](https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/README.md#choose-an-install-path) section. Pick "I'm not sure" if you do not know.
+      description: Which of the three paths were you running when it broke? The paths are defined in the README [Choose an install path](https://github.com/cafeteru/claude-code-android/blob/main/README.md#choose-an-install-path) section. Pick "I'm not sure" if you do not know.
       options:
         - A - native Termux
         - B - proot-distro Ubuntu

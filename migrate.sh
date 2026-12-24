@@ -538,7 +538,7 @@ smoke_test() {
 # Optional package sets. Required packages are installed separately, always.
 CC_DEV_PKGS="git gh wget python openssh tree make clang file xxd htop bat fzf poppler tmux"
 CC_API_PKGS="termux-api"
-CC_REPO_URL="https://github.com/ferrumclaudepilgrim/claude-code-android"
+CC_REPO_URL="https://github.com/cafeteru/claude-code-android"
 
 # Google Play Termux can't run the glibc programs Path A needs; Android blocks
 # them. Stop before anything changes.
@@ -870,8 +870,8 @@ cc_keep_records(){
 # Other ways to run Claude Code, shown when it cannot start on this phone.
 cc_other_paths(){
   info "Other ways to run Claude Code on this phone:"
-  info "  Path B, Ubuntu in proot-distro: https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/docs/install.md#path-b-proot-distro-ubuntu"
-  info "  Legacy pinned Claude Code 2.1.112: https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/install-pinned.sh"
+  info "  Path B, Ubuntu in proot-distro: https://github.com/cafeteru/claude-code-android/blob/main/docs/install.md#path-b-proot-distro-ubuntu"
+  info "  Legacy pinned Claude Code 2.1.112: https://github.com/cafeteru/claude-code-android/blob/main/install-pinned.sh"
 }
 
 # After the optional packages, run claude again, so the version reported at
@@ -1064,7 +1064,7 @@ echo "Data restored. If Claude asks you to sign in, your login was renewed after
 echo "To stay on the current Claude Code, run install.sh again: it puts back the settings search needs."
 echo "To go back to pinned Claude Code 2.1.112 (optional), use the legacy pinned"
 echo "installer, which also turns off updates:"
-echo "  curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install-pinned.sh -o install-pinned.sh"
+echo "  curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install-pinned.sh -o install-pinned.sh"
 echo "  bash install-pinned.sh"
 RESTORE
 chmod +x "$BACKUP_DIR/restore.sh"

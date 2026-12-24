@@ -2,12 +2,10 @@
 
 Install scripts and guides for running Claude Code on Android (Termux, aarch64).
 
-## This repository is an independent fork
+## Repository
 
-- It started from `ferrumclaudepilgrim/claude-code-android` (the `upstream` remote) and is now maintained separately as `cafeteru/claude-code-android` (`origin`).
-- Never open pull requests or issues on `upstream`, and never push to it. When opening a pull request, name the fork: `gh pr create --repo cafeteru/claude-code-android --base main`.
-- Keep the copyright and license notices in `LICENSE` and `native/LICENSE`.
-- Many links, including the README install commands, still point to `upstream`, so a user who follows them gets upstream's scripts, not this fork's. Changing them is a separate task.
+- This project is maintained at `cafeteru/claude-code-android` (`origin`). Never push, or open pull requests or issues, anywhere else. When opening a pull request, name it: `gh pr create --repo cafeteru/claude-code-android --base main`.
+- Keep the copyright and license notices in `LICENSE` and `native/LICENSE`. The license requires them.
 
 ## Where to edit
 

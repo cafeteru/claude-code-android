@@ -133,7 +133,7 @@ Use this only if the native install fails its startup check on your phone, or if
 In ordinary **Termux**, run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install-pinned.sh -o install-pinned.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install-pinned.sh -o install-pinned.sh
 bash install-pinned.sh
 ```
 
@@ -148,7 +148,7 @@ bash install-pinned.sh
 For the **current native install**, open Termux and run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install.sh -o install.sh
 bash install.sh
 ```
 
@@ -249,7 +249,7 @@ Use `claude --update-now` to request a check sooner. Ctrl+C while an update down
 If you installed with an earlier version of this repo, you may be on the pinned npm install (Claude Code `2.1.112`, with the in-process auto-updater disabled). To move to the current native setup without losing your work, use the migration script:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/migrate.sh -o migrate.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/migrate.sh -o migrate.sh
 bash migrate.sh
 ```
 
@@ -390,7 +390,7 @@ If the setup is unclear, use [Which setup am I on?](troubleshooting.md#which-set
 
 Tested phones and their results are in **[Device Compatibility and Evidence](device-compatibility.md)**: one table, with lab, community and contributor results marked.
 
-[Submit a device report](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=device_report.yml) if you have tested on hardware not listed there.
+[Submit a device report](https://github.com/cafeteru/claude-code-android/issues/new?template=device_report.yml) if you have tested on hardware not listed there.
 
 ---
 
@@ -406,7 +406,7 @@ A full Ubuntu Linux environment inside Termux, with standard `/tmp`, `/etc`, and
 - Your Termux came from Google Play, where Path A can't run
 
 > [!NOTE]
-> **Path B in Termux from Google Play is not fully tested and not the recommended setup.** It installed on one phone, but sign-in and real use weren't checked. A [community report](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/12) describes it working, so it is likely to work. Termux from F-Droid or GitHub is still the recommended source.
+> **Path B in Termux from Google Play is not fully tested and not the recommended setup.** It installed on one phone, but sign-in and real use weren't checked. A community report describes it working, so it is likely to work. Termux from F-Droid or GitHub is still the recommended source.
 
 ### Step 1: Set up Ubuntu
 
