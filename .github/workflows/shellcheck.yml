@@ -4,11 +4,14 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install test dependencies
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck gcc
@@ -24,6 +27,9 @@ jobs:
 
       - name: Check install.sh / migrate.sh sync
         run: bash scripts/check-sync.sh
+
+      - name: Check the installers match their sources
+        run: bash scripts/embed.sh && git diff --exit-code -- install.sh migrate.sh
 
       - name: Check repository metadata consistency
         run: bash scripts/check-metadata.sh
@@ -43,6 +49,9 @@ jobs:
       - name: Test installer questions, package choices and endings
         run: bash tests/installer-prompt-tests.sh
 
+      - name: Test release signature verification
+        run: bash tests/release-signature-tests.sh
+
       - name: Test SSRF guard
         run: bash tests/ssrf-guard-tests.sh
 
@@ -51,7 +60,7 @@ jobs:
   native-arm64:
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install test dependencies
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck gcc

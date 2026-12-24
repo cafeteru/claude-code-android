@@ -44,7 +44,7 @@ row() {
 
 # --- Detect install type ---
 # Filesystem-only signals (no string-matching against wrapper contents):
-#   v2.9.0 install: $HOME/.local/share/claude/versions/ exists AND
+#   native install: $HOME/.local/share/claude/versions/ exists AND
 #                   $PREFIX/bin/claude exists AND is a regular file
 #                   (the wrapper script), not a symlink.
 #   v2.x install:   $PREFIX/lib/node_modules/@anthropic-ai/claude-code/
@@ -56,7 +56,7 @@ V3_WRAPPER="$PREFIX/bin/claude"
 V2_INSTALL_DIR="$PREFIX/lib/node_modules/@anthropic-ai/claude-code"
 
 if [ -d "$V3_BINARY_DIR" ] && [ -f "$V3_WRAPPER" ] && [ ! -L "$V3_WRAPPER" ]; then
-  INSTALL_TYPE=v2.9.0
+  INSTALL_TYPE=native
 elif [ -d "$V2_INSTALL_DIR" ]; then
   INSTALL_TYPE=v2.x
 elif command -v claude >/dev/null 2>&1; then
@@ -66,7 +66,7 @@ fi
 echo "Claude Code Android: Environment Diagnostic"
 echo "Date: $(date -u '+%Y-%m-%d %H:%M:%SZ')"
 case "$INSTALL_TYPE" in
-  v2.9.0) INSTALL_LABEL="Path A launcher" ;;
+  native) INSTALL_LABEL="Path A launcher" ;;
   v2.x) INSTALL_LABEL="pinned install" ;;
   unknown-but-claude-on-path) INSTALL_LABEL="not recognized (claude is on PATH)" ;;
   *) INSTALL_LABEL="none found" ;;
@@ -84,8 +84,8 @@ else
   row 1 "claude --version" PASS "$CC_VER"
 fi
 
-# --- 2. Wrapper integrity (v2.9 specific) ---
-if [ "$INSTALL_TYPE" = v2.9.0 ]; then
+# --- 2. Wrapper integrity (native install) ---
+if [ "$INSTALL_TYPE" = native ]; then
   if [ -x "$V3_WRAPPER" ]; then
     row 2 "wrapper at \$PREFIX/bin/claude" PASS "auto-updating wrapper installed"
   else
@@ -102,8 +102,8 @@ else
   row 2 "install integrity" WARN "install type not recognized; manual inspection recommended"
 fi
 
-# --- 3. Binary location (v2.9 specific) ---
-if [ "$INSTALL_TYPE" = v2.9.0 ]; then
+# --- 3. Binary location (native install) ---
+if [ "$INSTALL_TYPE" = native ]; then
   if [ -d "$V3_BINARY_DIR" ]; then
     LATEST_BIN=$(
       for cand in "$V3_BINARY_DIR"/*; do
@@ -122,9 +122,9 @@ if [ "$INSTALL_TYPE" = v2.9.0 ]; then
   fi
 fi
 
-# --- 4. settings.json autoUpdates flag (v2.9 specific) ---
+# --- 4. settings.json autoUpdates flag (native install) ---
 SETTINGS="$HOME/.claude/settings.json"
-if [ "$INSTALL_TYPE" = v2.9.0 ]; then
+if [ "$INSTALL_TYPE" = native ]; then
   if [ -f "$SETTINGS" ]; then
     if grep -q '"autoUpdates":[[:space:]]*false' "$SETTINGS"; then
       row 4 "autoUpdates disabled" PASS "settings.json has autoUpdates:false"
@@ -136,8 +136,8 @@ if [ "$INSTALL_TYPE" = v2.9.0 ]; then
   fi
 fi
 
-# --- 5. patchelf + glibc-runner (v2.9 specific) ---
-if [ "$INSTALL_TYPE" = v2.9.0 ]; then
+# --- 5. patchelf + glibc-runner (native install) ---
+if [ "$INSTALL_TYPE" = native ]; then
   if [ -x "$PREFIX/glibc/bin/patchelf" ] && [ -f "$PREFIX/glibc/lib/ld-linux-aarch64.so.1" ]; then
     row 5 "glibc-runner + patchelf" PASS "both present"
   else
@@ -189,6 +189,31 @@ else
   row 10 "Termux:API installed" WARN "missing (notifications, clipboard, sensors, etc. will not work)"
 fi
 
+# --- 11. Native components and release signature tool (native install) ---
+# The launcher refuses to start when a component differs from the checksum it
+# records, so compare the same values.
+if [ "$INSTALL_TYPE" = native ]; then
+  BAD=""
+  for pair in launcher:NATIVE_LAUNCHER_SHA256 execpath.so:NATIVE_SHIM_SHA256 launcher-redirect.so:NATIVE_REDIRECT_SHA256; do
+    file="$PREFIX/libexec/claude-code-android/${pair%%:*}"
+    want="$(sed -n "s/^${pair#*:}=\"\([0-9a-f]*\)\"$/\1/p" "$V3_WRAPPER" 2>/dev/null)"
+    [ -n "$want" ] || continue
+    [ "$(sha256sum "$file" 2>/dev/null | cut -d' ' -f1)" = "$want" ] || BAD="$BAD ${pair%%:*}"
+  done
+  if ! grep -q '^NATIVE_LAUNCHER_SHA256=' "$V3_WRAPPER" 2>/dev/null; then
+    row 11 "native components" WARN "launcher predates them; re-run install.sh"
+  elif [ -z "$BAD" ]; then
+    row 11 "native components" PASS "match the launcher's checksums"
+  else
+    row 11 "native components" FAIL "missing or changed:$BAD (re-run install.sh)"
+  fi
+  if command -v gpg >/dev/null 2>&1; then
+    row 12 "gpg (release signatures)" PASS "present"
+  else
+    row 12 "gpg (release signatures)" FAIL "missing; updates are refused (pkg install gnupg)"
+  fi
+fi
+
 # --- Summary ---
 
 echo ""
@@ -196,7 +221,7 @@ echo "Summary: $PASSES PASS, $WARNS WARN, $FAILS FAIL"
 if [ "$FAILS" -gt 0 ]; then
   echo ""
   echo "One or more checks FAILED. Fix recommendations:"
-  if [ "$INSTALL_TYPE" = v2.9.0 ]; then
+  if [ "$INSTALL_TYPE" = native ]; then
     echo "  - If 'claude on PATH' failed: re-run install.sh"
     echo "  - If 'patched binary present' failed: re-run install.sh"
     echo "  - If 'glibc-runner + patchelf' failed: pkg install glibc-runner patchelf-glibc"

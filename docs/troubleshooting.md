@@ -84,7 +84,7 @@ If it prints **pinned install**, follow the entries labelled "(v2.x install)" an
 [claude] update: release checksum unavailable or mismatched, using cached
 ```
 
-or `[claude] update: download incomplete, using cached`. Launchers before 3.0.0 say `checksum mismatch on` and the version. Claude still starts on the cached version; it just does not move up to the new release.
+or `[claude] update: download incomplete, using cached`. `release manifest is not validly signed` means the signature check failed, and `less than 500 MB free` means the phone needs space. If it says the checksum is unavailable and `command -v gpg` prints nothing, run `pkg install gnupg`. Launchers before 3.0.0 say `checksum mismatch on` and the version. Claude still starts on the cached version; it just does not move up to the new release.
 
 **Fix it:** force one clean update, in a single terminal with no other `claude` running:
 

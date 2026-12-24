@@ -166,9 +166,9 @@ It normally continues without further input. If the native startup check fails, 
 <details>
 <summary>What install.sh changes</summary>
 
-- Updates Termux packages, installs `curl`, `jq`, `which` and Termux's execution support, and enables the glibc package repository. A small compiled helper is included in the installer; no phone compiler is needed.
+- Updates Termux packages, installs `curl`, `jq`, `which`, `gnupg` and Termux's execution support, and enables the glibc package repository. A small compiled helper is included in the installer; no phone compiler is needed.
 - Installs `glibc-runner` and `patchelf-glibc`, then downloads the current Linux ARM64 Claude binary. A recent binary is a few hundred megabytes; sizes change.
-- Checks its SHA-256 against Anthropic's manifest, then patches its ELF interpreter to use glibc-runner. Both download and manifest come from Anthropic, so this checks transfer integrity rather than independently authenticating a compromised upstream.
+- Checks that the release manifest is signed with Anthropic's release key (releases from 2.1.89), checks the binary's SHA-256 against it, then patches its ELF interpreter to use glibc-runner. A release that fails either check is not installed.
 - Backs up `~/.claude/settings.json`, creates the launcher at `$PREFIX/bin/claude`, and merges `autoUpdates: false`, Termux's execution support and this repo's search helper into Claude settings, so portable scripts and Claude's built-in search both work. The wrapper handles updates; other settings are retained.
 - On phones that block Claude's built-in ripgrep (Android 8 and 10 in testing), installs Termux's `ripgrep` and sets `USE_BUILTIN_RIPGREP=0` in Claude settings.
 
@@ -194,8 +194,8 @@ On first launch, claude opens its welcome wizard (theme selection, project trust
 
 **It checks for updates, checks startup when needed, and launches Claude.**
 
-1. **Update if due.** Normally checks once per day. One launch downloads while others use the cached version. Full binaries are checked and patched before adoption. Some network/checksum failures retry in about an hour; other failures wait for the daily check.
-2. **Check startup if needed.** An unverified candidate gets a probe with a default 45-second timeout. Definite crashes are blocklisted; an inconclusive result is not a pass. It checks again after a Termux update. Available cached candidates may be tried.
+1. **Update if due.** Normally checks once per day. One launch downloads while others use the cached version. Full binaries are checked and patched before adoption. Some network, signature and checksum failures retry in about an hour, as does a phone with under 500 MB free; other failures wait for the daily check.
+2. **Check startup if needed.** An unverified candidate gets a probe with a default 45-second timeout. Definite crashes are blocklisted; an inconclusive result is not a pass. It checks again after a Termux update. While a verified older version is available, an inconclusive check is repeated at most once an hour (`--update-now` repeats it at once). Available cached candidates may be tried.
 3. **Launch.** Starts Claude through the compiled helper, which keeps Termux's execution support for tool commands, then passes arguments and output through. A verified candidate skips the probe and interpreter recheck.
 
 On a terminal it shows each step of the update. Ctrl+C while the update downloads or is tested skips it and starts the version you already have.

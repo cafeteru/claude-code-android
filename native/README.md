@@ -14,12 +14,20 @@ Path A runs Anthropic's Linux build of Claude Code inside Termux. Three small co
 
 ## For maintainers
 
-After a source change, build with Termux's ARM64 compiler, copy the new `runtime-payload.b64` and `runtime-payload.env` into `native/` and into both installers, then check that everything matches:
+Do not edit the shared parts inside `install.sh` or `migrate.sh`. Edit the files here, then rebuild the installers and check them:
+
+```sh
+bash scripts/embed.sh
+bash scripts/check-native-runtime.sh
+```
+
+After a C source change, first build with Termux's ARM64 compiler and copy the new `runtime-payload.b64` and `runtime-payload.env` into `native/`:
 
 ```sh
 bash scripts/build-native-runtime.sh --out ./build/native
-bash scripts/check-native-runtime.sh
 ```
+
+The `prompts` and `resolve-download-patch` blocks have no file here: edit them in `install.sh`, and `embed.sh` copies them to `migrate.sh`.
 
 `CC` selects the compiler, and `--prefix /absolute/test/prefix` builds against a test prefix; shipping builds use the standard Termux prefix. `--versions-dir` sets the folder of Claude binaries the shims recognize; it defaults to Termux's `~/.local/share/claude/versions`.
 

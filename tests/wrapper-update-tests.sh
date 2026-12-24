@@ -84,11 +84,12 @@ case "$url" in
     [ "${FAKE_REGISTRY_FAIL:-0}" = 1 ] && exit 1
     printf '{"version":"%s"}\n' "${FAKE_LATEST:-9.9.9}"
     ;;
-  *manifest.json*)
+  *manifest.json.sig|*claude-code.asc) printf 'stub signature\n' > "$out" ;;
+  *manifest.json)
     [ "${FAKE_MANIFEST_FAIL:-0}" = 1 ] && exit 1
     checksum="$FAKE_SHA"
     [ "${FAKE_CHECKSUM_MISMATCH:-0}" = 1 ] && checksum=0000000000000000000000000000000000000000000000000000000000000000
-    printf '{"platforms":{"linux-arm64":{"checksum":"%s"}}}\n' "$checksum"
+    printf '{"platforms":{"linux-arm64":{"checksum":"%s"}}}\n' "$checksum" > "${out:-/dev/stdout}"
     ;;
   *linux-arm64/claude*)
     [ "${FAKE_DOWNLOAD_FAIL:-0}" = 1 ] && exit 1
@@ -99,6 +100,15 @@ case "$url" in
 esac
 exit 0
 CURL
+# gpg stands in for a valid release signature; release-signature-tests.sh runs
+# the real one.
+printf '#!%s\n' "$BASH_BIN" > "$BIN/gpg"
+cat >> "$BIN/gpg" <<'GPG'
+[ "${FAKE_BAD_SIGNATURE:-0}" = 1 ] && case "$*" in *--verify*) exit 1 ;; esac
+case "$*" in *--verify*) echo '[GNUPG:] VALIDSIG x 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE' ;; esac
+exit 0
+GPG
+chmod +x "$BIN/gpg"
 printf '#!%s\n' "$BASH_BIN" > "$BIN/patchelf"
 cat >> "$BIN/patchelf" <<'PE'
 for a in "$@"; do case "$a" in --print-interpreter) echo "${TEST_GLIBC_LD:-/fake/ld}";; esac; done
@@ -314,6 +324,42 @@ W="$(gen_wrapper "$V")"
 # different defaults and the probe looks like a fast crash rather than a timeout.
 SMOKE=timeout CC_SMOKE_TIMEOUT=1 run_wrapper "$W" "$ROOT/s4.err" --update-now
 if grep -qxF "9.9.9" "$V/.blocklist" 2>/dev/null; then no "s4: timeout wrongly blocklisted a good build"; else ok "s4: timeout not blocklisted"; fi
+
+echo
+echo "=== Scenario 4b: an inconclusive check is not repeated on every launch ==="
+newcase s4b
+cp "$FAKE_BIN_SRC" "$V/1.0.0"; echo "1.0.0" > "$V/.verified"
+W="$(gen_wrapper "$V")"
+cp "$FAKE_BIN_SRC" "$V/9.9.9"; touch "$V/.last-update-check"
+SMOKE=benign-error run_wrapper "$W" "$ROOT/s4b-first.err"
+grep -q 'could not verify 9.9.9' "$ROOT/s4b-first.err" \
+  && ok "s4b: the first launch checks the new version" || no "s4b: the new version was not checked"
+# The first launch left 9.9.9 unsure; qualify 1.0.0 as the verified fallback.
+SMOKE=benign-error PAYLOAD_CAPTURE="$ROOT/s4b.payload" run_wrapper "$W" "$ROOT/s4b-second.err"
+{ ! grep -q 'could not verify' "$ROOT/s4b-second.err"; } && [ "$(cat "$ROOT/s4b.payload" 2>/dev/null)" = "$V/1.0.0" ] \
+  && ok "s4b: the next launch starts the verified version at once" || no "s4b: the check was repeated"
+SMOKE=healthy PAYLOAD_CAPTURE="$ROOT/s4b.payload" run_wrapper "$W" "$ROOT/s4b-forced.err" --update-now
+[ "$(cat "$ROOT/s4b.payload" 2>/dev/null)" = "$V/9.9.9" ] \
+  && ok "s4b: --update-now checks it again" || no "s4b: --update-now did not check it again"
+
+echo
+echo "=== Scenario 4c: arguments after -- belong to Claude ==="
+newcase s4c
+cp "$FAKE_BIN_SRC" "$V/1.0.0"; echo "1.0.0" > "$V/.verified"
+touch "$V/.last-update-check"
+W="$(gen_wrapper "$V")"
+ARGS_CAPTURE="$ROOT/s4c.args" run_wrapper "$W" "$ROOT/s4c.err" mcp -- --update-now --cca-version
+[ "$(tr '\0' ' ' < "$ROOT/s4c.args" 2>/dev/null)" = 'mcp -- --update-now --cca-version ' ] \
+  && ok "s4c: they are passed on unchanged" || no "s4c: the launcher took an argument after --"
+
+echo
+echo "=== Scenario 4d: a release with a bad signature is not installed ==="
+newcase s4d
+cp "$FAKE_BIN_SRC" "$V/1.0.0"; echo "1.0.0" > "$V/.verified"
+W="$(gen_wrapper "$V")"
+FAKE_BAD_SIGNATURE=1 SMOKE=healthy run_wrapper "$W" "$ROOT/s4d.err" --update-now
+[ ! -e "$V/9.9.9" ] && grep -q 'not validly signed' "$ROOT/s4d.err" \
+  && ok "s4d: refused, cached version kept" || no "s4d: a badly signed release was accepted"
 
 echo
 echo "=== Scenario 5: the launcher adds no runtime preload and writes no DNS helper ==="

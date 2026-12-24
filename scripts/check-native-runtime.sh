@@ -27,7 +27,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   for name in CCA_VERSION VERSIONS_DIR PREFIX GLIBC_LD LIBC_PATH PATCHELF NATIVE_LAUNCHER NATIVE_SHIM NATIVE_REDIRECT TERMUX_EXEC RUNTIME_ID NATIVE_LAUNCHER_SHA256 NATIVE_SHIM_SHA256 NATIVE_REDIRECT_SHA256; do
     line="${line//@$name@/\$$name}"
   done
-  functions='$(declare -f cc_native_ready cc_merge_settings cc_context smoke_test)'
+  functions='$(declare -f cc_native_ready cc_merge_settings cc_context cc_has_space cc_release_checksum smoke_test)'
   line="${line//@FUNCTIONS@/$functions}"
   printf '%s\n' "$line"
 done < "$temp/wrapper.escaped" > "$temp/wrapper.expected"

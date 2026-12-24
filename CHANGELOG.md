@@ -2,8 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- The installers and the launcher check that each Claude Code release from 2.1.89 is signed by Anthropic. The installer now installs `gnupg` for this. Run the install commands again to get it.
+- `scripts/check-termux-env.sh` checks the native components and `gpg`.
+- For maintainers: `scripts/embed.sh` rebuilds the shared parts of `install.sh` and `migrate.sh`.
+
 ### Fixed
 
+- A new version whose startup check is inconclusive no longer delays every launch.
+- `--update-now` and `--cca-version` written after `--` are passed to Claude.
+- The installer and the launcher stop before downloading when under 500 MB is free, and an interrupted install removes its partial download.
+- `install-pinned.sh` keeps a copy of `settings.json` before changing it, and replaces it in one step.
 - The optional [SSRF guard](docs/add-ons/ssrf-guard.md) example now blocks `localhost.` and `*.localhost`, multicast addresses, and internal IPv4 addresses written as IPv6. If you copied the script earlier, copy it again.
 
 ## [3.1.0] - 2026-12-20

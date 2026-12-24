@@ -60,7 +60,7 @@ Since 3.0.0, Path A doesn't change how Claude Code looks up names. Launchers 2.9
 
 ## Path A Download Trust and Startup Probes
 
-Path A downloads the binary and checksum manifest from Anthropic, verifies the hash, then patches the binary. This catches transfer corruption, not a compromised source serving both files. You also trust this repository's installer and launcher.
+Path A downloads the binary and checksum manifest from Anthropic. For releases from 2.1.89 it checks the manifest's GPG signature against the [published release key](https://code.claude.com/docs/en/setup), then verifies the binary's hash and patches the binary. A download server that changes both files is caught; someone holding Anthropic's signing key is not. The check arrives with a new install, or when you re-run `install.sh`. You also trust this repository's installer and launcher.
 
 The wrapper's `--init-only` probe checks startup, not all features. It runs with its own HOME, user settings and working directory, but still as Termux's app user, with most other environment variables inherited. Current upstream docs say this mode can run Setup and SessionStart hooks. Do not treat the probe as a sandbox. [CLI reference](https://code.claude.com/docs/en/cli-reference) · [Settings](https://code.claude.com/docs/en/settings).
 

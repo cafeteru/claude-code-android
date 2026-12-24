@@ -176,7 +176,19 @@ if (fs.existsSync(p)) {
 }
 s.env = s.env || {};
 s.env.DISABLE_AUTOUPDATER = "1";
-fs.writeFileSync(p, JSON.stringify(s, null, 2));
+// Keep a copy, then replace the file in one step. A linked file is written where
+// it points, so the link stays.
+let target = p, mode = 0o600;
+if (fs.existsSync(p)) {
+  target = fs.realpathSync(p);
+  mode = fs.statSync(target).mode & 0o777;
+  const stamp = new Date().toISOString().replace(/[-:.TZ]/g, "");
+  fs.copyFileSync(target, p + ".bak-" + stamp, fs.constants.COPYFILE_EXCL);
+}
+const temp = target + ".tmp-" + process.pid;
+fs.writeFileSync(temp, JSON.stringify(s, null, 2), { mode });
+fs.chmodSync(temp, mode);
+fs.renameSync(temp, target);
 ' "$SETTINGS" || settings_rc=$?
 if [ "$settings_rc" -eq 3 ]; then
   fail "settings.json in ~/.claude is not a JSON object, so it was left unchanged. $CC_PIN is installed and locked, and ~/.bashrc holds the pin. Fix or move that file, then run this script again to add the pin to it."
