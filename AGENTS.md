@@ -39,7 +39,7 @@ In `tests/wrapper-update-tests.sh`, add new scenarios before scenario 9, which l
 
 ## Checks
 
-On the phone, run the checks for what you changed. The pull request runs all of them, and `mutation-check.sh` is slow enough on a phone to leave to it.
+On the phone, run the checks for what you changed. The pull request runs all of them except `mutation-check.sh`, which is slow: it runs on `main` after a merge, and on a branch with `gh workflow run mutation.yml --ref BRANCH`.
 
 ```bash
 shellcheck --shell=bash --severity=warning --exclude=SC2337 install.sh install-pinned.sh migrate.sh tests/*.sh scripts/*.sh examples/*.sh native/runtime-functions.sh

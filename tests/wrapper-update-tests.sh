@@ -707,6 +707,10 @@ ask_case s14-off
 CCA_NO_UPDATE_CHECK=1 on_tty "$ROOT/s14-off.tty" "$W"
 [ ! -e "$V/9.9.9" ] && ok "s14: CCA_NO_UPDATE_CHECK=1 turns the check off" || no "s14: CCA_NO_UPDATE_CHECK=1 turns the check off"
 
+ask_case s14-skip
+CC_SKIP_UPDATE_CHECK=1 run_wrapper "$W" "$ROOT/s14-skip.err" --update-now
+[ ! -e "$V/9.9.9" ] && ok "s14: CC_SKIP_UPDATE_CHECK=1 stops even --update-now" || no "s14: CC_SKIP_UPDATE_CHECK=1 stops even --update-now"
+
 ask_case s14-port
 FAKE_PORT_LATEST=99.0.0 PAYLOAD_CAPTURE="$ROOT/s14-port.payload" on_tty "$ROOT/s14-port.tty" "$W"
 grep -Fq "claude-code-android: v$INSTALL_CCA_VERSION -> v99.0.0" "$ROOT/s14-port.tty" \

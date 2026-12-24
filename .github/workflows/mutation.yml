@@ -1,0 +1,25 @@
+name: Mutation check
+
+# Breaks the code on purpose and expects the test suites to notice. It is slow,
+# so pull requests run it only on request: gh workflow run mutation.yml --ref BRANCH
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation-check:
+    # The suites compile ARM64 code.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install test dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq shellcheck gcc
+
+      - name: Run mutation checks
+        run: bash tests/mutation-check.sh
