@@ -100,7 +100,7 @@ Start with [sign-in troubleshooting](troubleshooting.md#oauth--authentication-fa
 
 ### How do I update without losing my setup?
 
-**Identify your path, then follow its maintenance section.** Native Path A checks for updates on launch, normally once per day; `claude --update-now` asks for a check now. Refreshing the launcher and migrating an older pinned install are separate actions. Path B and Path C use Anthropic's updater inside their Linux environment.
+**Identify your path, then follow its maintenance section.** Native Path A checks for updates when you start it in a terminal, at most once an hour, and asks before updating; `claude --update-now` updates Claude Code right away. Refreshing the launcher and migrating an older pinned install are separate actions. Path B and Path C use Anthropic's updater inside their Linux environment.
 
 Use [Path A updates](install.md#updating-claude-code-path-a), [Path B maintenance](install.md#update-path-b), or [Path C maintenance](install.md#update-path-c). Back up important projects before changing an installation; cached versions and migration backups are useful recovery aids, not a guarantee against data loss.
 

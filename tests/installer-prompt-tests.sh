@@ -17,7 +17,7 @@ ok(){ PASS=$((PASS+1)); printf 'PASS  %s\n' "$1"; }
 no(){ FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 BASH_BIN="$(command -v bash)"
 
-DEV_EXPECTED="git gh wget python openssh tree make clang file xxd htop bat fzf poppler tmux"
+DEV_EXPECTED="git gh wget python openssh tree make clang file xxd htop bat fzf poppler tmux shellcheck"
 REPO_URL="https://github.com/cafeteru/claude-code-android"
 
 block(){ awk '/^# SYNC:BEGIN prompts/ { p=1; next } /^# SYNC:END prompts/ { exit } p { print }' "$1"; }
@@ -94,12 +94,12 @@ for installer in "$INSTALL_SH" "$MIGRATE_SH"; do
     && ok "$name: invalid answer asks again" || no "$name: invalid answer asks again"
   for key in '?' h help HELP; do
     run_ask "$h" "$key\ny\n"
-    grep -q 'Developer tools, 15 packages' <<<"$OUT" && grep -q 'ANSWER=y$' <<<"$OUT" \
+    grep -q 'Developer tools, 16 packages' <<<"$OUT" && grep -q 'ANSWER=y$' <<<"$OUT" \
       && [ "$(grep -o 'Proceed? \[y/n/?\]' <<<"$OUT" | wc -l)" -eq 2 ] \
       && ok "$name: '$key' shows help and asks again" || no "$name: '$key' shows help and asks again"
   done
   run_ask "$h" '?\n?\nn\n'
-  [ "$(grep -c 'Developer tools, 15 packages' <<<"$OUT")" -eq 2 ] && grep -q 'ANSWER=n$' <<<"$OUT" \
+  [ "$(grep -c 'Developer tools, 16 packages' <<<"$OUT")" -eq 2 ] && grep -q 'ANSWER=n$' <<<"$OUT" \
     && ok "$name: repeated help keeps asking" || no "$name: repeated help keeps asking"
   run_ask "$h" ''
   [ $RC -eq 130 ] && grep -Fq 'Cancelled. Nothing was changed.' <<<"$OUT" && ! grep -q 'ANSWER=' <<<"$OUT" \
@@ -148,14 +148,14 @@ for installer in "$INSTALL_SH" "$MIGRATE_SH"; do
   # --- help texts ---
   OUT="$( { cat "$h"; printf '%s\n' cc_help_dev; } | "$BASH_BIN" /dev/stdin 2>&1 )"
   for p in $DEV_EXPECTED; do grep -qw "$p" <<<"$OUT" || { no "$name: dev help names $p"; continue 2; }; done
-  ok "$name: dev help names all 15 packages"
+  ok "$name: dev help names all 16 packages"
   OUT="$( { cat "$h"; printf '%s\n' cc_help_api; } | "$BASH_BIN" /dev/stdin 2>&1 )"
   grep -Fq 'without asking you again' <<<"$OUT" && grep -Fq 'pkg install termux-api' <<<"$OUT" \
     && ok "$name: Termux:API help states the access risk and the add-later command" || no "$name: Termux:API help states the access risk"
 
   # --- package sets ---
   OUT="$( { cat "$h"; printf '%s\n' 'printf "DEV=%s\nAPI=%s\n" "$CC_DEV_PKGS" "$CC_API_PKGS"'; } | "$BASH_BIN" /dev/stdin 2>&1 )"
-  [ "$(grep '^DEV=' <<<"$OUT")" = "DEV=$DEV_EXPECTED" ] && ok "$name: dev set is exactly the expected 15 packages" || no "$name: dev set is exactly the expected 15 packages ($(grep '^DEV=' <<<"$OUT"))"
+  [ "$(grep '^DEV=' <<<"$OUT")" = "DEV=$DEV_EXPECTED" ] && ok "$name: dev set is exactly the expected 16 packages" || no "$name: dev set is exactly the expected 16 packages ($(grep '^DEV=' <<<"$OUT"))"
   [ "$(grep '^API=' <<<"$OUT")" = "API=termux-api" ] && ok "$name: Termux:API set is termux-api only" || no "$name: Termux:API set is termux-api only"
   for bad in proot proot-distro jq termux-api; do
     grep '^DEV=' <<<"$OUT" | grep -qw -- "$bad" && no "$name: $bad is not in the dev set" || ok "$name: $bad is not in the dev set"

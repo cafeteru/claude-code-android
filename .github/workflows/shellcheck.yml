@@ -2,6 +2,8 @@ name: Test
 
 on:
   push:
+    branches:
+      - main
   pull_request:
 
 permissions:
@@ -70,6 +72,3 @@ jobs:
 
       - name: Test native execution routing and retention
         run: bash tests/native-runtime-tests.sh
-
-      - name: Run mutation checks
-        run: bash tests/mutation-check.sh

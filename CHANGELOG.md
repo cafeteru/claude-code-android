@@ -2,14 +2,19 @@
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-24
+
 ### Changed
 
+- The launcher no longer updates Claude Code on its own. When you start it in a terminal, at most once an hour, it looks for a new Claude Code and a new release of this repo and asks `¿Deseas actualizar ahora? [s/N]`. Scripts, pipes and `claude -p` no longer check or update; `claude --update-now` still updates Claude Code without asking. `CCA_NO_UPDATE_CHECK=1` turns the question off. Run the install commands again to get it.
 - This repository is now maintained separately: the install commands and links point to `cafeteru/claude-code-android`.
 
 ### Added
 
 - The installers and the launcher check that each Claude Code release from 2.1.89 is signed by Anthropic. The installer now installs `gnupg` for this. Run the install commands again to get it.
 - In Termux, one tap now opens a link even when it wraps over several lines, and links are underlined. The installers add [`claude-tap`](docs/tap-links.md), an alias so that `claude` starts it, and a `BROWSER` setting. They install Python if it is missing. Run the install commands again to get it.
+- The developer tools include ShellCheck, which finds mistakes in shell scripts. If you already have Claude installed: `pkg install shellcheck`.
+- Each new version is published as a GitHub release, with its section of this file as the notes.
 - `scripts/check-termux-env.sh` checks the native components and `gpg`.
 - For maintainers: `scripts/embed.sh` rebuilds the shared parts of `install.sh` and `migrate.sh`.
 

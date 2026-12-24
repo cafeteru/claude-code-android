@@ -280,7 +280,7 @@ termux_api_in_dev_set() {
   local f
   for f in "$1/install.sh" "$1/migrate.sh"; do
     rewrite_awk "$f" '
-      index($0, "CC_DEV_PKGS=\"") == 1 { sub(/tmux"$/, "tmux termux-api\"") }
+      index($0, "CC_DEV_PKGS=\"") == 1 { sub(/"$/, " termux-api\"") }
       { print }'
   done
 }

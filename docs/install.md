@@ -50,7 +50,7 @@ This guide covers three installation paths. Pick one before you start.
 
 | | Path A: Native Termux | Path B: proot-distro Ubuntu | Path C: AVF Linux VM |
 |---|---|---|---|
-| **Best for** | Smallest install, latest claude, auto-updates | Full Ubuntu environment alongside Claude Code | Builds exposing Linux development environment; separate Linux kernel |
+| **Best for** | Smallest install, latest claude, offers updates | Full Ubuntu environment alongside Claude Code | Builds exposing Linux development environment; separate Linux kernel |
 | **Setup time** | 5-10 min | ~10-15 min | ~20 min |
 | **Disk usage** | ~280 MB base install, more if you add the developer tools | ~2 GB | ~2 GB |
 | **Ongoing maintenance** | Wrapper update and rollback | Ubuntu packages plus Anthropic's updater | Debian packages plus Anthropic's updater |
@@ -114,7 +114,7 @@ Ordinary Termux has no Android root access or systemd. Paths B/C have their own 
 
 ## Path A: Native Termux
 
-Path A runs Anthropic's Linux ARM64 binary through Termux's `glibc-runner` compatibility layer. The launcher checks for updates on startup, normally once per day. This is a community workaround, not an official Android build.
+Path A runs Anthropic's Linux ARM64 binary through Termux's `glibc-runner` compatibility layer. The launcher checks for updates on startup, at most once an hour, and asks before updating. This is a community workaround, not an official Android build.
 
 ### Step 1: Run install.sh
 
@@ -194,7 +194,7 @@ On first launch, claude opens its welcome wizard (theme selection, project trust
 
 **It checks for updates, checks startup when needed, and launches Claude.**
 
-1. **Update if due.** Normally checks once per day. One launch downloads while others use the cached version. Full binaries are checked and patched before adoption. Some network, signature and checksum failures retry in about an hour, as does a phone with under 500 MB free; other failures wait for the daily check.
+1. **Update if due.** In a terminal, checks at most once an hour and asks before updating. One launch downloads while others use the cached version. Full binaries are checked and patched before adoption. Some network, signature and checksum failures retry in about an hour, as does a phone with under 500 MB free; other failures wait for the next check.
 2. **Check startup if needed.** An unverified candidate gets a probe with a default 45-second timeout. Definite crashes are blocklisted; an inconclusive result is not a pass. It checks again after a Termux update. While a verified older version is available, an inconclusive check is repeated at most once an hour (`--update-now` repeats it at once). Available cached candidates may be tried.
 3. **Launch.** Starts Claude through the compiled helper, which keeps Termux's execution support for tool commands, then passes arguments and output through. A verified candidate skips the probe and interpreter recheck.
 
@@ -238,11 +238,21 @@ It does not delete binaries, settings, credentials, or conversations. Cached ver
 
 ### Updating Claude Code (Path A)
 
-Automatic. The wrapper checks for new versions on launch (once per 24 hours, or immediately with `--update-now`). You don't run anything to update. Fixes to this repo's launcher don't arrive this way; download and run `install.sh` again to get them.
+When you start `claude` in a terminal, the launcher looks for a new Claude Code and a new release of this repo, at most once an hour. If there is one, it asks `¿Deseas actualizar ahora? [s/N]` ("update now?"). Answer `s` or `y` to update; anything else starts the version you have. A new release of this repo is installed by downloading and running the current `install.sh`, which also updates Claude Code and keeps your settings and chats.
+
+`claude -p`, scripts and pipes (no terminal) neither check nor update, and neither do `claude --version`, `--help` and `claude update`.
+
+| Setting (environment variable) | Effect |
+|---|---|
+| `CCA_NO_UPDATE_CHECK=1` | Never check |
+| `CCA_CHECK_UPDATE=1` | Check on this start |
+| `CCA_UPDATE_CHECK_INTERVAL=86400` | Seconds between checks (default 3600) |
+
+A release of this repo is noticed when the number in its `VERSION` file goes up.
 
 Re-running `install.sh` over this repo's native Path A launcher refreshes the launcher, then checks once for a newer release. If that check fails, the refresh still finishes with the version you had.
 
-Use `claude --update-now` to request a check sooner. Ctrl+C while an update downloads or is tested skips it for about an hour; there is no setting to turn the checks off.
+Use `claude --update-now` to update Claude Code without being asked. Ctrl+C while an update downloads or is tested skips it for about an hour.
 
 ### Upgrading from a pinned v2.x install
 
@@ -320,7 +330,7 @@ This retains your Claude user data. Remove obsolete `DISABLE_AUTOUPDATER` entrie
 **Pick the tools you need.** The installer's developer tools question covers most of these. This manual list leaves Termux:API out:
 
 ```bash
-pkg install git gh wget jq python openssh tree proot proot-distro make clang file xxd htop bat fzf poppler tmux -y
+pkg install git gh wget jq python openssh tree proot proot-distro make clang file xxd htop bat fzf poppler tmux shellcheck -y
 ```
 
 | Package | What it's for |
@@ -343,6 +353,7 @@ pkg install git gh wget jq python openssh tree proot proot-distro make clang fil
 | `fzf` | Fuzzy finder |
 | `poppler` | PDF tools; Claude needs `pdftoppm` to read PDFs |
 | `tmux` | Keeps terminal sessions running when a window closes |
+| `shellcheck` | Finds mistakes in shell scripts |
 
 ---
 

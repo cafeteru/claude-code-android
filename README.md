@@ -7,7 +7,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Android-8%2B-brightgreen.svg" alt="Android 8+">
-  <img src="https://img.shields.io/badge/Repo-3.1.0-blue.svg" alt="Repository version 3.1.0">
+  <img src="https://img.shields.io/badge/Repo-3.2.0-blue.svg" alt="Repository version 3.2.0">
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@ Path A is the quickest and lightest way to run Claude Code on your phone. Instal
 <details>
 <summary><strong>How updates work</strong></summary>
 
-The `claude` command this repo installs (the launcher) checks for a new Claude Code once a day. It checks new versions for startup crashes, keeps a previous one as a backup when available, and tries saved versions if a startup check detects a crash. It cannot recover without a usable saved version or catch every failure during use. To check right away, run `claude --update-now`. To see which release of this repo installed it, run `claude --cca-version`.
+The `claude` command this repo installs (the launcher) checks for a new Claude Code and a new release of this repo when you start it in a terminal, at most once an hour, and asks before updating (the question is in Spanish: answer `s` for yes). It checks new versions for startup crashes, keeps a previous one as a backup when available, and tries saved versions if a startup check detects a crash. It cannot recover without a usable saved version or catch every failure during use. To check right away, run `claude --update-now`. To see which release of this repo installed it, run `claude --cca-version`.
 
 </details>
 

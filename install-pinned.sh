@@ -20,7 +20,7 @@
 set -euo pipefail
 
 # claude-code-android release; must match VERSION (checked by scripts/check-metadata.sh).
-CCA_VERSION="3.1.0"
+CCA_VERSION="3.2.0"
 
 CC_PIN="2.1.112"
 CC_DIR="${PREFIX:-}/lib/node_modules/@anthropic-ai/claude-code"
