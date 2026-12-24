@@ -4,6 +4,7 @@
 
 ### Changed
 
+- The launcher no longer updates Claude Code on its own. When you start it in a terminal, at most once an hour, it looks for a new Claude Code and a new release of this repo and asks `¿Deseas actualizar ahora? [s/N]`. Scripts, pipes and `claude -p` no longer check or update; `claude --update-now` still updates Claude Code without asking. `CCA_NO_UPDATE_CHECK=1` turns the question off. Run the install commands again to get it.
 - This repository is now maintained separately: the install commands and links point to `cafeteru/claude-code-android`.
 
 ### Added

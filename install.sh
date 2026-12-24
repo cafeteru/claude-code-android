@@ -3,8 +3,8 @@
 #
 # Installs Anthropic's official linux-arm64 claude binary, patched via
 # glibc-runner so it runs under Android's bionic kernel. A wrapper at
-# $PREFIX/bin/claude auto-checks for new versions once per day on launch
-# (--update-now forces an immediate check) and re-patches if needed.
+# $PREFIX/bin/claude looks for new versions when started in a terminal and asks
+# before updating (--update-now updates Claude Code without asking).
 #
 # Two yes/no questions up front, then unattended. Approx 5-10 minutes
 # depending on connection. The first download is ~233 MB.
@@ -12,8 +12,8 @@
 # Re-running this script is safe. On a device that already has the v2.9
 # launcher it refreshes the launcher in place (no re-download); on a pinned
 # npm install it routes you to migrate.sh; otherwise it installs while
-# preserving any existing ~/.claude. Day-to-day updates happen automatically
-# through the launcher.
+# preserving any existing ~/.claude. Day-to-day updates are offered by
+# the launcher.
 #
 # Tracking the upstream issue this works around:
 #   https://github.com/anthropics/claude-code/issues/50270
@@ -1282,7 +1282,10 @@ BLOCKLIST="\${CC_RECORDS_DIR:-\$VERSIONS_DIR}/.blocklist"
 VERIFIED="\${CC_RECORDS_DIR:-\$VERSIONS_DIR}/.verified"
 UNSURE="\${CC_RECORDS_DIR:-\$VERSIONS_DIR}/.inconclusive"
 unset CC_RECORDS_DIR
-RATE_LIMIT=86400
+# Seconds between update checks.
+RATE_LIMIT="\${CCA_UPDATE_CHECK_INTERVAL:-3600}"
+case "\$RATE_LIMIT" in ''|*[!0-9]*) RATE_LIMIT=3600 ;; esac
+PORT_URL=https://raw.githubusercontent.com/cafeteru/claude-code-android/main
 
 $(declare -f cc_native_ready cc_merge_settings cc_context cc_has_space cc_release_checksum smoke_test)
 
@@ -1345,13 +1348,22 @@ for a in "\$@"; do
   [ "\$a" != -- ] || literal=1
   if [ "\$literal" = 0 ] && [ "\$a" = --update-now ]; then force_update=1; else args+=("\$a"); fi
 done
+# Updates are offered to a person at a terminal, who is asked first. Scripts,
+# pipes and 'claude -p' neither check nor update. --update-now updates Claude
+# Code without asking.
+interactive=0
+if [ -t 0 ] && [ -t 1 ] && [ -t 2 ] && [ -z "\${NONINTERACTIVE:-}" ]; then interactive=1; fi
+for a in "\${args[@]}"; do case "\$a" in --) break ;; -p|--print) interactive=0 ;; esac; done
 should_check=0
-if [ "\$force_update" = 1 ] || [ ! -f "\$STAMP" ]; then
+if [ "\$force_update" = 1 ]; then
   should_check=1
-else
-  now=\$(date +%s)
-  last=\$(stat -c%Y "\$STAMP" 2>/dev/null || echo 0)
-  [ \$((now-last)) -ge "\$RATE_LIMIT" ] && should_check=1
+elif [ "\$interactive" = 1 ] && [ "\${CCA_NO_UPDATE_CHECK:-}" != 1 ]; then
+  case "\${args[0]:-}" in
+    --version|-v|--help|-h|update|upgrade) ;;
+    *)
+      last=\$(stat -c%Y "\$STAMP" 2>/dev/null || echo 0)
+      if [ "\${CCA_CHECK_UPDATE:-}" = 1 ] || [ \$(( \$(date +%s) - last )) -ge "\$RATE_LIMIT" ]; then should_check=1; fi ;;
+  esac
 fi
 # The installer's final version check asks for no update on that one call.
 # The flag is not passed on to Claude.
@@ -1364,6 +1376,26 @@ cc_tell=0
 if [ -t 1 ] && [ -t 2 ]; then cc_tell=1; fi
 for a in "\${args[@]}"; do case "\$a" in --) break ;; -p|--print) cc_tell=0 ;; esac; done
 cc_say() { [ "\$cc_tell" = 1 ] && printf '[claude] %s\\n' "\$1" >&2; return 0; }
+ver_gt() { [ "\$1" != "\$2" ] && [ "\$(printf '%s\\n%s\\n' "\$1" "\$2" | sort -V | head -n 1)" = "\$2" ]; }
+# Only s, S, y or Y is a yes; Enter alone or closed input is a no.
+ask_update() {
+  local answer=''
+  printf '\\n\\033[1;33m⚠ Actualización disponible:\\033[0m %s\\n' "\$1" >&2
+  printf '¿Deseas actualizar ahora? [s/N]: ' >&2
+  read -r answer || answer=n
+  case "\$answer" in [sSyY]*) return 0 ;; esac
+  return 1
+}
+# Run the current installer. On an existing install it replaces this launcher
+# and then updates Claude Code, keeping settings and chats.
+update_port() {
+  local script rc=0
+  script="\$(mktemp "\$PREFIX/tmp/cca-install.XXXXXX")" || return 1
+  curl -fsSL --connect-timeout 30 --speed-limit 1024 --speed-time 60 "\$PORT_URL/install.sh" -o "\$script" &&
+    bash "\$script" || rc=1
+  rm -f "\$script"
+  return "\$rc"
+}
 
 if [ "\$should_check" = 1 ]; then
   LOCK="\$VERSIONS_DIR/.update.lock"
@@ -1380,6 +1412,7 @@ if [ "\$should_check" = 1 ]; then
   # partial download, schedules a retry in an hour and exits, and this launch
   # continues with the current version.
   trap ':' INT
+  update_rc=0
   (
   tmp=''
   trap 'rm -f "\$tmp"; retry_update_soon; cc_say "update skipped, retry in 1h"; exit 130' INT
@@ -1396,90 +1429,129 @@ if [ "\$should_check" = 1 ]; then
       [ \$((cleanup_now-stale_mtime)) -gt 86400 ] && rm -f "\$stale_tmp"
     done
     touch "\$STAMP"
+    # Both versions are asked for at once.
+    port_latest=''
+    [ "\$interactive" = 0 ] || exec 7< <(curl -fsSL --connect-timeout 2 --max-time 3 "\$PORT_URL/VERSION" 2>/dev/null)
     latest=\$(curl -fsSL --max-time 5 https://registry.npmjs.org/@anthropic-ai/claude-code/latest 2>/dev/null | jq -r .version 2>/dev/null || echo '')
-    if printf '%s' "\$latest" | grep -qE '^[0-9]+\\.[0-9]+\\.[0-9]+\$'; then
-      new_bin="\$VERSIONS_DIR/\$latest"
-      tmp="\$new_bin.\$\$.tmp"
-      # A release that crashed here is remembered by its version alone and not
-      # downloaded again; removing .blocklist allows a retry.
-      if [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ] && ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null &&
-        ! cc_has_space "\$VERSIONS_DIR"; then
-        retry_update_soon
-        echo '[claude] update: less than 500 MB free, using cached' >&2
-      elif [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ] && ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null; then
-        dl="https://downloads.claude.ai/claude-code-releases/\$latest"
-        cc_say "downloading \$latest"
-        # Fail on a stall (under 1 KB/s for 60 s), not on a total time cap, so
-        # a slow but moving download can finish.
-        dlrc=0
-        if [ "\$cc_tell" = 1 ]; then
-          curl -fL --progress-bar --connect-timeout 30 --speed-limit 1024 --speed-time 60 "\$dl/linux-arm64/claude" -o "\$tmp" || dlrc=\$?
-        else
-          curl -fsSL --connect-timeout 30 --speed-limit 1024 --speed-time 60 "\$dl/linux-arm64/claude" -o "\$tmp" 2>/dev/null || dlrc=\$?
-        fi
-        if [ "\$dlrc" = 0 ] && [ -s "\$tmp" ]; then
-          cc_say "verifying \$latest"
-          sig_rc=0
-          exp=\$(cc_release_checksum "\$dl" "\$latest") || sig_rc=\$?
-          act=\$(sha256sum "\$tmp" 2>/dev/null | cut -d' ' -f1)
-          if [ "\$sig_rc" = 1 ]; then
-            rm -f "\$tmp"; retry_update_soon
-            echo '[claude] update: the release manifest is not validly signed, using cached' >&2
-          elif [ -z "\$exp" ] || [ "\$exp" != "\$act" ]; then
-            rm -f "\$tmp"; retry_update_soon
-            echo '[claude] update: release checksum unavailable or mismatched, using cached' >&2
-          elif ! chmod +x "\$tmp" || ! LD_PRELOAD= "\$PATCHELF" --set-interpreter "\$GLIBC_LD" "\$tmp" 2>/dev/null; then
-            rm -f "\$tmp"
-            echo "[claude] update: patch failed on \$latest, using cached" >&2
+    if [ "\$interactive" = 1 ]; then
+      port_latest=\$(tr -d '[:space:]' <&7)
+      exec 7<&-
+      printf '%s' "\$port_latest" | grep -qE '^[0-9]+\\.[0-9]+\\.[0-9]+\$' && ver_gt "\$port_latest" "\$CCA_VERSION" || port_latest=''
+    fi
+    # What to offer. --update-now already asked for the Claude Code update.
+    offer=''
+    declined=0
+    if [ "\$force_update" = 0 ] && printf '%s' "\$latest" | grep -qE '^[0-9]+\\.[0-9]+\\.[0-9]+\$' &&
+      ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null; then
+      current=\$(ls -1 "\$VERSIONS_DIR" 2>/dev/null | grep -E '^[0-9]+\\.[0-9]+\\.[0-9]+\$' | sort -V | tail -n 1)
+      if [ -z "\$current" ] || ver_gt "\$latest" "\$current"; then offer="Claude Code: \${current:-?} -> \$latest"; fi
+    fi
+    [ -z "\$port_latest" ] || offer="\${offer:+\$offer | }claude-code-android: v\$CCA_VERSION -> v\$port_latest"
+    if [ -n "\$offer" ]; then
+      if ask_update "\$offer"; then
+        # The installer updates both, once this lock is released.
+        [ -z "\$port_latest" ] || exit 10
+      else
+        declined=1
+      fi
+    fi
+    if [ "\$declined" = 1 ] && [ "\$force_update" = 0 ]; then
+      :
+    elif [ "\$force_update" = 0 ] && [ -z "\$offer" ] && printf '%s' "\$latest" | grep -qE '^[0-9]+\\.[0-9]+\\.[0-9]+\$' &&
+      ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null; then
+      cc_say "up to date (\$latest)"
+    else
+      if printf '%s' "\$latest" | grep -qE '^[0-9]+\\.[0-9]+\\.[0-9]+\$'; then
+        new_bin="\$VERSIONS_DIR/\$latest"
+        tmp="\$new_bin.\$\$.tmp"
+        # A release that crashed here is remembered by its version alone and not
+        # downloaded again; removing .blocklist allows a retry.
+        if [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ] && ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null &&
+          ! cc_has_space "\$VERSIONS_DIR"; then
+          retry_update_soon
+          echo '[claude] update: less than 500 MB free, using cached' >&2
+        elif [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ] && ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null; then
+          dl="https://downloads.claude.ai/claude-code-releases/\$latest"
+          cc_say "downloading \$latest"
+          # Fail on a stall (under 1 KB/s for 60 s), not on a total time cap, so
+          # a slow but moving download can finish.
+          dlrc=0
+          if [ "\$cc_tell" = 1 ]; then
+            curl -fL --progress-bar --connect-timeout 30 --speed-limit 1024 --speed-time 60 "\$dl/linux-arm64/claude" -o "\$tmp" || dlrc=\$?
           else
-            cc_say "testing \$latest on this phone"
-            smoke_test "\$tmp"; sc=\$?
-            if [ "\$sc" -eq 0 ]; then
-              # Keep the previous qualified payload for rollback. C coordinates
-              # retention with live leases, so sessions keep their exact version.
-              previous=\$(cut -f1 "\$VERIFIED" 2>/dev/null || echo '-')
-              printf '%s' "\$previous" | grep -qE '^[0-9]+\\.[0-9]+\\.[0-9]+\$' || previous=-
-              # The tested version is being put in place; Ctrl+C no longer skips it.
-              trap '' INT
-              if mv -n "\$tmp" "\$new_bin" && [ ! -e "\$tmp" ] && record_verified "\$latest" "\$new_bin"; then
-                env LD_PRELOAD="\$TERMUX_EXEC" CC_NATIVE_MANAGE=1 "\$NATIVE_LAUNCHER" --cc-prune-state "\$VERSIONS_DIR" "\$latest" "\$previous" >/dev/null ||
-                  echo '[claude] update: updated, but old versions could not be cleaned up' >&2
-                cc_say "updated to \$latest"
+            curl -fsSL --connect-timeout 30 --speed-limit 1024 --speed-time 60 "\$dl/linux-arm64/claude" -o "\$tmp" 2>/dev/null || dlrc=\$?
+          fi
+          if [ "\$dlrc" = 0 ] && [ -s "\$tmp" ]; then
+            cc_say "verifying \$latest"
+            sig_rc=0
+            exp=\$(cc_release_checksum "\$dl" "\$latest") || sig_rc=\$?
+            act=\$(sha256sum "\$tmp" 2>/dev/null | cut -d' ' -f1)
+            if [ "\$sig_rc" = 1 ]; then
+              rm -f "\$tmp"; retry_update_soon
+              echo '[claude] update: the release manifest is not validly signed, using cached' >&2
+            elif [ -z "\$exp" ] || [ "\$exp" != "\$act" ]; then
+              rm -f "\$tmp"; retry_update_soon
+              echo '[claude] update: release checksum unavailable or mismatched, using cached' >&2
+            elif ! chmod +x "\$tmp" || ! LD_PRELOAD= "\$PATCHELF" --set-interpreter "\$GLIBC_LD" "\$tmp" 2>/dev/null; then
+              rm -f "\$tmp"
+              echo "[claude] update: patch failed on \$latest, using cached" >&2
+            else
+              cc_say "testing \$latest on this phone"
+              smoke_test "\$tmp"; sc=\$?
+              if [ "\$sc" -eq 0 ]; then
+                # Keep the previous qualified payload for rollback. C coordinates
+                # retention with live leases, so sessions keep their exact version.
+                previous=\$(cut -f1 "\$VERIFIED" 2>/dev/null || echo '-')
+                printf '%s' "\$previous" | grep -qE '^[0-9]+\\.[0-9]+\\.[0-9]+\$' || previous=-
+                # The tested version is being put in place; Ctrl+C no longer skips it.
+                trap '' INT
+                if mv -n "\$tmp" "\$new_bin" && [ ! -e "\$tmp" ] && record_verified "\$latest" "\$new_bin"; then
+                  env LD_PRELOAD="\$TERMUX_EXEC" CC_NATIVE_MANAGE=1 "\$NATIVE_LAUNCHER" --cc-prune-state "\$VERSIONS_DIR" "\$latest" "\$previous" >/dev/null ||
+                    echo '[claude] update: updated, but old versions could not be cleaned up' >&2
+                  cc_say "updated to \$latest"
+                else
+                  rm -f "\$tmp"
+                  echo "[claude] update: could not install \$latest, keeping cached" >&2
+                fi
+              elif [ "\$sc" -eq 1 ]; then
+                rm -f "\$tmp"
+                printf '%s\\n' "\$latest" >> "\$BLOCKLIST"
+                echo "[claude] update: \$latest crashes on launch, keeping cached" >&2
               else
                 rm -f "\$tmp"
-                echo "[claude] update: could not install \$latest, keeping cached" >&2
+                echo "[claude] update: could not verify \$latest, keeping cached" >&2
               fi
-            elif [ "\$sc" -eq 1 ]; then
-              rm -f "\$tmp"
-              printf '%s\\n' "\$latest" >> "\$BLOCKLIST"
-              echo "[claude] update: \$latest crashes on launch, keeping cached" >&2
+            fi
+          else
+            rm -f "\$tmp"; retry_update_soon
+            if [ "\$dlrc" = 28 ]; then
+              echo '[claude] update: download timed out, using cached' >&2
             else
-              rm -f "\$tmp"
-              echo "[claude] update: could not verify \$latest, keeping cached" >&2
+              echo '[claude] update: download incomplete, using cached' >&2
             fi
           fi
+        elif [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ]; then
+          cc_say "skipping \$latest, which crashed on this phone"
         else
-          rm -f "\$tmp"; retry_update_soon
-          if [ "\$dlrc" = 28 ]; then
-            echo '[claude] update: download timed out, using cached' >&2
-          else
-            echo '[claude] update: download incomplete, using cached' >&2
-          fi
+          cc_say "up to date (\$latest)"
         fi
-      elif [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ]; then
-        cc_say "skipping \$latest, which crashed on this phone"
       else
-        cc_say "up to date (\$latest)"
+        retry_update_soon
+        echo '[claude] update: could not query npm registry, using cached' >&2
       fi
-    else
-      retry_update_soon
-      echo '[claude] update: could not query npm registry, using cached' >&2
     fi
     rm -f "\$LOCK/pid"; rmdir "\$LOCK" 2>/dev/null
     trap - EXIT
   fi
-  ) || true
+  ) || update_rc=\$?
   trap - INT
+  if [ "\$update_rc" = 10 ]; then
+    if update_port; then
+      echo '[claude] Iniciando Claude...' >&2
+      CC_SKIP_UPDATE_CHECK=1 exec bash "\$0" "\$@"
+    fi
+    echo '[claude] update: the installer did not finish, starting the current version' >&2
+  fi
 fi
 
 # A verdict is meaningful only for this runtime environment and payload identity.
@@ -1662,8 +1734,8 @@ Install complete.
   Binary:    $BINARY
   Settings:  $HOME/.claude/settings.json
 
-The wrapper auto-checks for a new claude release once per day on launch.
-To force an immediate check at any time:  claude --update-now
+When there is a new release, claude asks you before updating.
+To update Claude Code right away:  claude --update-now
 
 ${CC_EXTRAS_BLOCK}Open a new Termux session (so the updated PATH is active and startup is
 warning-free), then type:

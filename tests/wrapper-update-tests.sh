@@ -80,6 +80,8 @@ cat >> "$BIN/curl" <<'CURL'
 url=""; out=""
 while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; -*) shift;; *) url="$1"; shift;; esac; done
 case "$url" in
+  */main/VERSION) printf '%s\n' "${FAKE_PORT_LATEST:-0.0.1}" ;;
+  */main/install.sh) printf 'echo ran >> "$PORT_RAN"\nexit "${FAKE_PORT_RC:-0}"\n' > "$out" ;;
   *registry.npmjs.org*)
     [ "${FAKE_REGISTRY_FAIL:-0}" = 1 ] && exit 1
     printf '{"version":"%s"}\n' "${FAKE_LATEST:-9.9.9}"
@@ -203,6 +205,14 @@ run_wrapper() {   # $1 wrapper, $2 stderr file, rest = wrapper args
 # makes.
 newcase(){ mkdir -p "$ROOT/$1/versions" "$ROOT/$1/home/.local/share/claude"; V="$ROOT/$1/versions"; }
 
+# Run the wrapper on a pseudo-terminal (stdout and stderr are both a terminal),
+# as a user launching claude would. Output is the terminal transcript.
+on_tty(){  # on_tty TRANSCRIPT WRAPPER ARGS...
+  local out=$1 w=$2 cmd; shift 2
+  cmd="$(printf '%q ' "$BASH_BIN" "$w" "$@")"
+  PATH="$BIN:$PATH" SMOKE="${SMOKE:-healthy}" script -qefc "$cmd" "$out.raw" >/dev/null 2>&1 < <(printf '%s\n' "${TTY_INPUT-s}"; sleep "${TTY_HOLD:-3}")
+  tr -d '\r' < "$out.raw" > "$out"
+}
 echo "=== Scenario 1: single healthy update installs cleanly ==="
 newcase s1
 W="$(gen_wrapper "$V")"
@@ -219,7 +229,7 @@ fi
 [ ! -e "$V/8.8.8.123.tmp" ] && ok "s1: stale orphan .tmp removed" || no "s1: stale orphan .tmp retained"
 [ -e "$V/8.8.8.456.tmp" ] && ok "s1: fresh .tmp preserved" || no "s1: fresh .tmp wrongly removed"
 stamp_age=$(( $(date +%s) - $(stat -c%Y "$V/.last-update-check") ))
-[ "$stamp_age" -le 10 ] && ok "s1: successful update keeps the full 24-hour cadence" || no "s1: success stamp unexpectedly backdated"
+[ "$stamp_age" -le 10 ] && ok "s1: successful update keeps the normal cadence" || no "s1: success stamp unexpectedly backdated"
 if grep -q 'checksum mismatch' "$ROOT/s1.err"; then no "s1: false checksum mismatch"; else ok "s1: clean stderr"; fi
 
 echo
@@ -420,7 +430,7 @@ check_retry_stamp() {
     touch -d '2 days ago' "$V/7.7.7.123.tmp"
   fi
   export "$failure_var=1"
-  SMOKE=healthy run_wrapper "$W" "$ROOT/s6-$name.err" --update-now
+  CCA_UPDATE_CHECK_INTERVAL=86400 SMOKE=healthy run_wrapper "$W" "$ROOT/s6-$name.err" --update-now
   unset "$failure_var"
   local now stamp age
   now="$(date +%s)"
@@ -451,7 +461,7 @@ check_retry_stamp checksum FAKE_CHECKSUM_MISMATCH
 V="$registry_v"; W="$registry_w"
 stamp="$(stat -c%Y "$V/.last-update-check")"
 touch -d "@$((stamp - 3601))" "$V/.last-update-check"
-SMOKE=healthy run_wrapper "$W" "$ROOT/s6-registry-retry.err"
+CCA_UPDATE_CHECK_INTERVAL=86400 SMOKE=healthy on_tty "$ROOT/s6-registry-retry.tty" "$W"
 [ -f "$V/9.9.9" ] \
   && ok "s6 registry: ordinary launch retries after the shortened interval" \
   || no "s6 registry: ordinary launch did not retry after one hour"
@@ -518,21 +528,13 @@ SMOKE=healthy LD_LIBRARY_PATH="$ROOT/changed-loader-search" \
 
 echo
 echo "=== Scenario 10: the launch-time update is visible on a terminal and skippable ==="
-# Run the wrapper on a pseudo-terminal (stdout and stderr are both a terminal),
-# as a user launching claude would. Output is the terminal transcript.
-on_tty(){  # on_tty TRANSCRIPT WRAPPER ARGS...
-  local out=$1 w=$2 cmd; shift 2
-  cmd="$(printf '%q ' "$BASH_BIN" "$w" "$@")"
-  PATH="$BIN:$PATH" SMOKE="${SMOKE:-healthy}" script -qefc "$cmd" "$out.raw" </dev/null >/dev/null 2>&1
-  tr -d '\r' < "$out.raw" > "$out"
-}
 newcase s10a
 cp "$FAKE_BIN_SRC" "$V/1.0.0"
 W="$(gen_wrapper "$V")"
-on_tty "$ROOT/s10a.tty" "$W" --version
+on_tty "$ROOT/s10a.tty" "$W"
 for line in '[claude] update check (Ctrl+C skips)' '[claude] downloading 9.9.9' '[claude] verifying 9.9.9' \
             '[claude] testing 9.9.9 on this phone' '[claude] updated to 9.9.9'; do
-  grep -Fxq "$line" "$ROOT/s10a.tty" && ok "s10a: terminal shows '$line'" || no "s10a: terminal lacks '$line'"
+  grep -Fq "$line" "$ROOT/s10a.tty" && ok "s10a: terminal shows '$line'" || no "s10a: terminal lacks '$line'"
 done
 [ -f "$V/9.9.9" ] && ok "s10a: the update still installs" || no "s10a: the update did not install"
 on_tty "$ROOT/s10b.tty" "$W" --update-now
@@ -553,7 +555,7 @@ grep -q -- '--speed-limit 1024' <<<"$dl_args" && grep -q -- '--speed-time 60' <<
 newcase s10e
 cp "$FAKE_BIN_SRC" "$V/1.0.0"
 W="$(gen_wrapper "$V")"
-SMOKE=healthy FAKE_DOWNLOAD_RC=28 PAYLOAD_CAPTURE="$ROOT/s10e.payload" run_wrapper "$W" "$ROOT/s10e.err"
+SMOKE=healthy FAKE_DOWNLOAD_RC=28 CCA_UPDATE_CHECK_INTERVAL=86400 PAYLOAD_CAPTURE="$ROOT/s10e.payload" run_wrapper "$W" "$ROOT/s10e.err" --update-now
 grep -Fq '[claude] update: download timed out, using cached' "$ROOT/s10e.err" && ok "s10e: a timed-out update says so" || no "s10e: a timed-out update says so"
 [ "$(cat "$ROOT/s10e.payload" 2>/dev/null)" = "$V/1.0.0" ] && ok "s10e: a stalled update starts the cached version" || no "s10e: a stalled update starts the cached version"
 age=$(( $(date +%s) - $(stat -c%Y "$V/.last-update-check") ))
@@ -563,8 +565,8 @@ newcase s10f
 cp "$FAKE_BIN_SRC" "$V/1.0.0"
 W="$(gen_wrapper "$V")"
 set -m
-PATH="$BIN:$PATH" SMOKE=healthy FAKE_DL_DELAY=6 PAYLOAD_CAPTURE="$ROOT/s10f.payload" \
-  "$BASH_BIN" "$W" --version >"$ROOT/s10f.out" 2>"$ROOT/s10f.err" &
+CCA_UPDATE_CHECK_INTERVAL=86400 PATH="$BIN:$PATH" SMOKE=healthy FAKE_DL_DELAY=6 PAYLOAD_CAPTURE="$ROOT/s10f.payload" \
+  "$BASH_BIN" "$W" --update-now --version >"$ROOT/s10f.out" 2>"$ROOT/s10f.err" &
 pid=$!
 set +m
 sleep 2
@@ -585,7 +587,7 @@ cp "$FAKE_BIN_SRC" "$V/1.0.0"
 W="$(gen_wrapper "$V")"
 set -m
 PATH="$BIN:$PATH" SMOKE=healthy INT_ON_PRUNE=1 PAYLOAD_CAPTURE="$ROOT/s10h.payload" \
-  "$BASH_BIN" "$W" --version >"$ROOT/s10h.out" 2>"$ROOT/s10h.err" &
+  "$BASH_BIN" "$W" --update-now --version >"$ROOT/s10h.out" 2>"$ROOT/s10h.err" &
 pid=$!
 set +m
 wait "$pid"; rc=$?
@@ -606,7 +608,7 @@ printf '#!%s\nif [ "$1" = -n ]; then trap "" INT; kill -INT -- "-$(ps -o pgid= -
 chmod +x "$MV_INT_BIN/mv"
 set -m
 MV_INT_SENT="$ROOT/s10i.sent" PATH="$MV_INT_BIN:$BIN:$PATH" SMOKE=healthy PAYLOAD_CAPTURE="$ROOT/s10i.payload" \
-  "$BASH_BIN" "$W" --version >"$ROOT/s10i.out" 2>"$ROOT/s10i.err" &
+  "$BASH_BIN" "$W" --update-now --version >"$ROOT/s10i.out" 2>"$ROOT/s10i.err" &
 pid=$!
 set +m
 wait "$pid"; rc=$?
@@ -679,6 +681,46 @@ run_wrapper "$W" "$ROOT/s13-broken.err" --cca-version
 [ "$(cat "$ROOT/s13-broken.err.stdout")" = "claude-code-android $INSTALL_CCA_VERSION" ] \
   && ok "s13: --cca-version works even when components need a reinstall" || no "s13: --cca-version needs working components"
 mv -f "$ROOT/s13-shim.bak" "$NATIVE_SHIM"
+
+echo
+echo "=== Scenario 14: a person is asked before anything is updated ==="
+ask_case() {   # name: a verified 1.0.0 and a generated launcher
+  newcase "$1"
+  cp "$FAKE_BIN_SRC" "$V/1.0.0"; echo '1.0.0' > "$V/.verified"
+  W="$(gen_wrapper "$V")"
+  export PORT_RAN="$ROOT/$1.port"
+}
+ask_case s14-no
+TTY_INPUT=n on_tty "$ROOT/s14-no.tty" "$W"
+grep -Fq 'Claude Code: 1.0.0 -> 9.9.9' "$ROOT/s14-no.tty" && grep -Fq '¿Deseas actualizar ahora? [s/N]' "$ROOT/s14-no.tty" \
+  && ok "s14: a new Claude Code is offered" || no "s14: a new Claude Code is offered"
+[ ! -e "$V/9.9.9" ] && ok "s14: answering n installs nothing" || no "s14: answering n installs nothing"
+ask_case s14-enter
+TTY_INPUT= on_tty "$ROOT/s14-enter.tty" "$W"
+[ ! -e "$V/9.9.9" ] && ok "s14: Enter alone means no" || no "s14: Enter alone means no"
+
+ask_case s14-pipe
+CURL_ARGS_LOG="$ROOT/s14-pipe.curl" run_wrapper "$W" "$ROOT/s14-pipe.err"
+[ ! -e "$V/9.9.9" ] && [ ! -e "$ROOT/s14-pipe.curl" ] \
+  && ok "s14: without a terminal nothing is checked" || no "s14: without a terminal nothing is checked"
+ask_case s14-off
+CCA_NO_UPDATE_CHECK=1 on_tty "$ROOT/s14-off.tty" "$W"
+[ ! -e "$V/9.9.9" ] && ok "s14: CCA_NO_UPDATE_CHECK=1 turns the check off" || no "s14: CCA_NO_UPDATE_CHECK=1 turns the check off"
+
+ask_case s14-port
+FAKE_PORT_LATEST=99.0.0 PAYLOAD_CAPTURE="$ROOT/s14-port.payload" on_tty "$ROOT/s14-port.tty" "$W"
+grep -Fq "claude-code-android: v$INSTALL_CCA_VERSION -> v99.0.0" "$ROOT/s14-port.tty" \
+  && ok "s14: a new release of this repo is offered" || no "s14: a new release of this repo is offered"
+[ "$(cat "$PORT_RAN" 2>/dev/null)" = ran ] && ok "s14: answering s runs the installer once" || no "s14: answering s runs the installer once"
+[ "$(cat "$ROOT/s14-port.payload" 2>/dev/null)" = "$V/1.0.0" ] && ok "s14: Claude starts afterwards" || no "s14: Claude starts afterwards"
+ask_case s14-port-no
+FAKE_PORT_LATEST=99.0.0 TTY_INPUT=n on_tty "$ROOT/s14-port-no.tty" "$W"
+[ ! -e "$PORT_RAN" ] && ok "s14: answering n does not run the installer" || no "s14: answering n does not run the installer"
+ask_case s14-port-fail
+FAKE_PORT_LATEST=99.0.0 FAKE_PORT_RC=1 PAYLOAD_CAPTURE="$ROOT/s14-port-fail.payload" on_tty "$ROOT/s14-port-fail.tty" "$W"
+grep -Fq 'the installer did not finish' "$ROOT/s14-port-fail.tty" && [ "$(cat "$ROOT/s14-port-fail.payload" 2>/dev/null)" = "$V/1.0.0" ] \
+  && ok "s14: a failed installer still starts Claude" || no "s14: a failed installer still starts Claude"
+unset PORT_RAN
 
 echo
 echo "=== Scenario 9: handoff preserves status/arguments and rejects changed components ==="
