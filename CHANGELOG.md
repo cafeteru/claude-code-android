@@ -94,7 +94,7 @@ This update reorganizes the guides, consolidates device reports, and tightens ma
 
 ### Added
 
-- A device compatibility and evidence table combines dated maintainer checks, contributor evidence, and community reports, including the Galaxy S23 Ultra Path B report in issue #12. Reported workarounds remain distinct from fixed defects.
+- A device compatibility and evidence table combines dated maintainer checks, contributor evidence, and community reports, including the Galaxy S23 Ultra Path B report. Reported workarounds remain distinct from fixed defects.
 - A passive Android sensor probe and saved results from four lab phones. The results separate sensor availability from observed events and record the ADB-shell test boundary.
 - A release checklist and an automated metadata consistency check for the README badge, the device compatibility page, and the changelog.
 
@@ -177,7 +177,7 @@ Verified on 2026-07-01 across four devices. On the Pixel 10 Pro and Pixel 6 (And
 
 ### Fixed
 
-- Claude Code no longer hangs on "checking connectivity" or fails with ETIMEOUT because of Bun's DNS resolver. `install.sh` and `migrate.sh` install a small preload that points Bun's resolver at a working nameserver (8.8.8.8 / 8.8.4.4) before Claude starts, so name resolution no longer falls back to the dead `127.0.0.1:53` loopback. It touches nothing in the binary. Thanks to @Tanbeer191 for the root cause and the fix (issue #7, PR #9).
+- Claude Code no longer hangs on "checking connectivity" or fails with ETIMEOUT because of Bun's DNS resolver. `install.sh` and `migrate.sh` install a small preload that points Bun's resolver at a working nameserver (8.8.8.8 / 8.8.4.4) before Claude starts, so name resolution no longer falls back to the dead `127.0.0.1:53` loopback. It touches nothing in the binary. Thanks to @Tanbeer191 for the root cause and the fix.
 - Search (Grep and Glob) works out of the box on the pinned install. `install-pinned.sh` installs system ripgrep and symlinks it onto the vendored path Claude Code looks for (`vendor/ripgrep/arm64-android/rg`), which upstream does not ship. Previously the pinned install left search failing with `spawn ENOENT` until the user ran `scripts/fix-ripgrep.sh` by hand.
 
 ### Changed
@@ -191,7 +191,7 @@ Verified on 2026-07-01 across four devices. On the Pixel 10 Pro and Pixel 6 (And
 
 ## [2.9.2] - 2026-06-18
 
-A resilience release for the auto-updating wrapper. It makes the wrapper refuse to run, and refuse to promote, a Claude Code binary that crashes on this device, and it rolls a device back to the last working version automatically. The trigger was Claude Code 2.1.181, which bundles an unreleased Bun 1.4 that segfaults at launch on Android (issue #6). It is the same class of failure as the Android 10 problem (issue #5): a newer syscall the native binary uses, blocked by Android's per-app seccomp filter.
+A resilience release for the auto-updating wrapper. It makes the wrapper refuse to run, and refuse to promote, a Claude Code binary that crashes on this device, and it rolls a device back to the last working version automatically. The trigger was Claude Code 2.1.181, which bundles an unreleased Bun 1.4 that segfaults at launch on Android. It is the same class of failure as the Android 10 problem: a newer syscall the native binary uses, blocked by Android's per-app seccomp filter.
 
 Why this is needed: the native binary runs under that seccomp filter, which blocks syscalls it does not allowlist. On Android 10 the binary issues `statx` and dies with SIGSYS. On newer devices Bun 1.4 issues `epoll_pwait2` and dies with SIGSEGV. In both cases the binary passes `claude --version` but crashes on full launch, so the previous wrapper auto-updated to it and then could not start. Upstream: oven-sh/bun#32489 and #32490 (unmerged at the time of this release).
 

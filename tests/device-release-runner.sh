@@ -195,7 +195,7 @@ run_pixel_common() {
     eval '[ -n "$(verified_version)" ] && [ "$(reported_version "$WORK/version.log")" = "$(verified_version)" ]'
 
   # Cleared first, so a BUN_OPTIONS the tester already has can't show up in
-  # the trace. The launcher must not set a runtime preload (public issue #15).
+  # the trace. The launcher must not set a runtime preload.
   env -u BUN_OPTIONS timeout -s KILL 60 bash -x "$PREFIX/bin/claude" --version > "$WORK/xtrace.log" 2>&1
   trace_rc=$?
   trace_line="$(grep -E 'BUN_OPTIONS=' "$WORK/xtrace.log" | tail -1)"

@@ -365,8 +365,8 @@ echo
 echo "=== Scenario 5: the launcher adds no runtime preload and writes no DNS helper ==="
 # Claude Code 2.1.339 and later are compiled ahead of time and ignore most
 # BUN_OPTIONS flags, so the old DNS preload did nothing there. An exported
-# relative preload also broke nested claude calls from other directories
-# (public issue #15). The launcher now leaves BUN_OPTIONS to the user.
+# relative preload also broke nested claude calls from other directories.
+# The launcher now leaves BUN_OPTIONS to the user.
 newcase s5
 cp "$FAKE_BIN_SRC" "$V/1.0.0"; echo "1.0.0" > "$V/.verified"
 touch "$V/.last-update-check"
