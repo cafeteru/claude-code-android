@@ -992,7 +992,7 @@ CC_TAP
   fi
   rm -f "$temp"
   if grep -Eq '^[[:space:]]*alias claude=' "$HOME/.bashrc" 2>/dev/null; then
-    info "~/.bashrc already has a claude alias; left as it is"
+    info "your .bashrc already has a claude alias; left as it is"
   else
     printf '\n# claude-code-android: one tap opens links ("command claude" skips it)\nalias claude=claude-tap\n' >> "$HOME/.bashrc"
     ok "claude now starts claude-tap (alias in ~/.bashrc)"
