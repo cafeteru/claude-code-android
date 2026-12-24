@@ -55,7 +55,7 @@ The suites need `jq`, `gpg` and, for the SSRF guard, `node`. On Windows (Git Bas
 
 - No em-dashes and no prose double-dashes (flags and code are exempt).
 - Define terms a newcomer would not know.
-- Add user-visible changes to `CHANGELOG.md` under `[Unreleased]`.
+- Every version has its own `CHANGELOG.md` section saying what changed in it. A pull request with user-visible changes adds them under a dated heading for the new version (see Versions), leaving `[Unreleased]` empty above it.
 
 ## Versions
 
