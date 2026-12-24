@@ -330,7 +330,7 @@ This retains your Claude user data. Remove obsolete `DISABLE_AUTOUPDATER` entrie
 **Pick the tools you need.** The installer's developer tools question covers most of these. This manual list leaves Termux:API out:
 
 ```bash
-pkg install git gh wget jq python openssh tree proot proot-distro make clang file xxd htop bat fzf poppler tmux -y
+pkg install git gh wget jq python openssh tree proot proot-distro make clang file xxd htop bat fzf poppler tmux shellcheck -y
 ```
 
 | Package | What it's for |
@@ -353,6 +353,7 @@ pkg install git gh wget jq python openssh tree proot proot-distro make clang fil
 | `fzf` | Fuzzy finder |
 | `poppler` | PDF tools; Claude needs `pdftoppm` to read PDFs |
 | `tmux` | Keeps terminal sessions running when a window closes |
+| `shellcheck` | Finds mistakes in shell scripts |
 
 ---
 

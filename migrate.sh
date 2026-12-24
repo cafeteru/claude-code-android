@@ -536,7 +536,7 @@ smoke_test() {
 
 # SYNC:BEGIN prompts (questions, optional packages and endings; checked by scripts/check-sync.sh)
 # Optional package sets. Required packages are installed separately, always.
-CC_DEV_PKGS="git gh wget python openssh tree make clang file xxd htop bat fzf poppler tmux"
+CC_DEV_PKGS="git gh wget python openssh tree make clang file xxd htop bat fzf poppler tmux shellcheck"
 CC_API_PKGS="termux-api"
 CC_REPO_URL="https://github.com/cafeteru/claude-code-android"
 
@@ -608,9 +608,11 @@ cc_ask(){
 
 cc_help_dev(){
   cat <<'HELP'
-  Developer tools, 15 packages:
+  Developer tools, 16 packages:
 
-  Code: git, gh, make, clang, python
+  Code: git, gh, make, clang,
+    python, shellcheck (checks
+    shell scripts)
   Downloads: wget
   Files: tree, file, xxd, bat
   PDFs: poppler (pdftotext, pdftoppm)
@@ -669,7 +671,7 @@ Q1. Developer tools?
   The commands Claude reaches for:
   git, gh, python, make, clang, PDF
   reading, tmux and more.
-  15 packages.
+  16 packages.
 
 AUTO
   cc_ask CC_WANT_DEV "Install developer tools?" cc_help_dev

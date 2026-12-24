@@ -20,9 +20,15 @@ Install scripts and guides for running Claude Code on Android (Termux, aarch64).
 | The program that opens links with one tap | `native/claude-tap.py` |
 | C helpers | `native/*.c`, then rebuild (see `native/README.md`) |
 
-- A function the launcher needs must also be listed in the `declare -f` line in `install.sh` and in `scripts/check-native-runtime.sh`.
+- The closing message of `migrate.sh` is its own text: `embed.sh` does not rebuild it, so change it by hand when you change the one in `install.sh`.
+
+A function the launcher needs must also be listed in the `declare -f` line in `install.sh` and in `scripts/check-native-runtime.sh`.
 - `native/execpath-shim.c` and `native/launcher-shim.c` are unchanged third-party files whose hashes are checked. Do not edit them.
 - Scripts use LF line endings.
+
+`main` only takes changes through a pull request, administrators included.
+
+In `tests/wrapper-update-tests.sh`, add new scenarios before scenario 9, which leaves the native components changed.
 
 ## Rules for the code
 
@@ -33,7 +39,10 @@ Install scripts and guides for running Claude Code on Android (Termux, aarch64).
 
 ## Checks
 
+On the phone, run the checks for what you changed. The pull request runs all of them, and `mutation-check.sh` is slow enough on a phone to leave to it.
+
 ```bash
+shellcheck --shell=bash --severity=warning --exclude=SC2337 install.sh install-pinned.sh migrate.sh tests/*.sh scripts/*.sh examples/*.sh native/runtime-functions.sh
 bash scripts/embed.sh && git diff --exit-code -- install.sh migrate.sh   # commit your own edits first
 bash scripts/check-sync.sh
 bash scripts/check-metadata.sh
@@ -49,7 +58,7 @@ bash tests/native-runtime-tests.sh   # ARM64 Linux or Termux
 bash tests/mutation-check.sh         # ARM64 Linux or Termux
 ```
 
-The suites need `jq`, `gpg` and, for the SSRF guard, `node`. On Windows (Git Bash) some cases fail because symlinks and a Linux terminal are missing; compare with the same suite on an untouched copy before blaming a change.
+ShellCheck comes with the installer's developer tools, or `pkg install shellcheck`. `SC2337` is excluded because the newer ShellCheck in Termux reports it in existing code and the one on GitHub does not. The suites need `jq`, `gpg` and, for the SSRF guard, `node`. On Windows (Git Bash) some cases fail because symlinks and a Linux terminal are missing; compare with the same suite on an untouched copy before blaming a change.
 
 ## Style
 
