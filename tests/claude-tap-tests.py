@@ -1,11 +1,11 @@
-"""Run examples/claude-tap.py in a pseudo-terminal against a stand-in claude.
+"""Run native/claude-tap.py in a pseudo-terminal against a stand-in claude.
 
 Usage: python3 tests/claude-tap-tests.py
 """
 import os, pty, select, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TAP = os.path.join(ROOT, 'examples', 'claude-tap.py')
+TAP = os.path.join(ROOT, 'native', 'claude-tap.py')
 
 # The stand-in prints a link, split across two writes, then reports its input.
 FAKE = r'''#!%s

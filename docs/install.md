@@ -166,7 +166,7 @@ It normally continues without further input. If the native startup check fails, 
 <details>
 <summary>What install.sh changes</summary>
 
-- Updates Termux packages, installs `curl`, `jq`, `which`, `gnupg` and Termux's execution support, and enables the glibc package repository. A small compiled helper is included in the installer; no phone compiler is needed.
+- Updates Termux packages, installs `curl`, `jq`, `which`, `gnupg` Python and Termux's execution support, adds [`claude-tap`](tap-links.md) so that one tap opens a link, and enables the glibc package repository. A small compiled helper is included in the installer; no phone compiler is needed.
 - Installs `glibc-runner` and `patchelf-glibc`, then downloads the current Linux ARM64 Claude binary. A recent binary is a few hundred megabytes; sizes change.
 - Checks that the release manifest is signed with Anthropic's release key (releases from 2.1.89), checks the binary's SHA-256 against it, then patches its ELF interpreter to use glibc-runner. A release that fails either check is not installed.
 - Backs up `~/.claude/settings.json`, creates the launcher at `$PREFIX/bin/claude`, and merges `autoUpdates: false`, Termux's execution support and this repo's search helper into Claude settings, so portable scripts and Claude's built-in search both work. The wrapper handles updates; other settings are retained.
@@ -270,10 +270,10 @@ Migration retains your chats, sessions, login, custom agents, hooks, skills, and
 
 Remove the Path A launcher and downloaded versions while retaining your Claude settings, credentials, and local session history in `~/.claude`:
 
-Close Claude sessions, then run in **ordinary Termux**. First take out these two settings the installer added. If they stay after the files are gone, every command fails if you use Claude Code here again:
+Close Claude sessions, then run in **ordinary Termux**. First take out these settings the installer added. If they stay after the files are gone, every command fails if you use Claude Code here again:
 
 ```bash
-jq 'del(.env.LD_PRELOAD, .env.USE_BUILTIN_RIPGREP)' ~/.claude/settings.json > ~/.claude/settings.json.clean &&
+jq 'del(.env.LD_PRELOAD, .env.USE_BUILTIN_RIPGREP, .env.BROWSER)' ~/.claude/settings.json > ~/.claude/settings.json.clean &&
   cp ~/.claude/settings.json.clean ~/.claude/settings.json &&
   rm ~/.claude/settings.json.clean
 ```
@@ -283,7 +283,8 @@ It prints nothing when it works. `No such file or directory` means there was not
 Then remove the files:
 
 ```bash
-rm -f "$PREFIX/bin/claude"
+rm -f "$PREFIX/bin/claude" "$PREFIX/bin/claude-tap"
+sed -i '/^alias claude=claude-tap$/d' ~/.bashrc
 rm -f ~/.local/bin/claude
 rm -rf ~/.local/share/claude
 rm -rf "$PREFIX"/libexec/claude-code-android "$PREFIX"/libexec/claude-code-android.*

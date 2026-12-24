@@ -2,7 +2,7 @@
 # claude-tap: runs claude and turns a tap (left click) into Ctrl+click,
 # so that one tap opens a link even when it wraps over several lines.
 # Links are also underlined and coloured.
-# Setup and limits: docs/add-ons/tap-links.md
+# Setup and limits: docs/tap-links.md
 import fcntl, os, pty, re, select, signal, sys, termios, tty
 
 CLICK = re.compile(rb'\x1b\[<0;(\d+;\d+[Mm])')
