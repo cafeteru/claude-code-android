@@ -58,4 +58,4 @@ Use the [device-report form](https://github.com/cafeteru/claude-code-android/iss
 
 Remove account names, tokens, pairing codes, notifications, and private project data before sharing. Do not run the installer-changing device release runner as an ordinary health check.
 
-Review scope: the repository's nine visible public issues and their comments, plus PRs #9 and #11, checked 2026-10-25. Discussions, deleted/private reports, attachment contents, and new device tests were not reviewed. Unknown dates/versions remain unknown; closing an issue alone is not a successful retest.
+Review scope: community reports checked 2026-10-25. Deleted or private reports, attachment contents, and new device tests were not reviewed. Unknown dates/versions remain unknown; closing an issue alone is not a successful retest.

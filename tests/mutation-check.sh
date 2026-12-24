@@ -40,7 +40,7 @@ rewrite_awk() {
   awk "$program" "$file" > "$tmp" && mv "$tmp" "$file"
 }
 
-# Puts a runtime preload back into the generated launcher (public issue #15).
+# Puts a runtime preload back into the generated launcher.
 launcher_adds_preload() {
   rewrite_awk "$1/install.sh" '
     /^export CC_NATIVE_PAYLOAD=/ { print "export BUN_OPTIONS=\"--preload ./setdns.js\\${BUN_OPTIONS:+ \\$BUN_OPTIONS}\"" }
