@@ -87,6 +87,25 @@ run_test "IPv6 unspecified ::"             2 "$(wf 'http://[::]/')"
 run_test "IPv4-mapped ::ffff:127.0.0.1"    2 "$(wf 'http://[::ffff:127.0.0.1]/')"
 
 echo
+echo "=== Blocked: trailing dots, .localhost, multicast ==="
+run_test "localhost trailing dot"          2 "$(wf 'http://localhost./')"
+run_test "metadata trailing dot"           2 "$(wf 'http://metadata.google.internal./')"
+run_test "subdomain of localhost"          2 "$(wf 'http://api.localhost/')"
+run_test "subdomain of localhost, dot"     2 "$(wf 'http://api.localhost./')"
+run_test "IPv4 multicast 224.0.0.1"        2 "$(wf 'http://224.0.0.1/')"
+run_test "IPv4 multicast 239.255.255.250"  2 "$(wf 'http://239.255.255.250/')"
+run_test "IPv6 multicast ff02::1"          2 "$(wf 'http://[ff02::1]/')"
+
+echo
+echo "=== Blocked: IPv4 embedded in IPv6 ==="
+run_test "IPv4-compatible ::127.0.0.1"     2 "$(wf 'http://[::127.0.0.1]/')"
+run_test "IPv4-translated ::ffff:0:127.0.0.1" 2 "$(wf 'http://[::ffff:0:127.0.0.1]/')"
+run_test "NAT64 to metadata IP"            2 "$(wf 'http://[64:ff9b::169.254.169.254]/')"
+run_test "NAT64 local-use prefix"          2 "$(wf 'http://[64:ff9b:1::1]/')"
+run_test "6to4 to loopback"                2 "$(wf 'http://[2002:7f00:1::]/')"
+run_test "6to4 to private"                 2 "$(wf 'http://[2002:c0a8:101::]/')"
+
+echo
 echo "=== Blocked: bad schemes ==="
 run_test "ftp scheme"                      2 "$(wf 'ftp://example.com/')"
 run_test "file scheme"                     2 "$(wf 'file:///etc/passwd')"
@@ -99,6 +118,11 @@ run_test "public example.com"              0 "$(wf 'http://example.com/')"
 run_test "public 8.8.8.8 (Google DNS - Domain Name System)" 0 "$(wf 'http://8.8.8.8/')"
 run_test "https github.com"                0 "$(wf 'https://github.com/')"
 run_test "doc-range IPv6 2001:db8::1 (non-internal)" 0 "$(wf 'http://[2001:db8::1]/')"
+run_test "public trailing dot"             0 "$(wf 'http://example.com./')"
+run_test "host only containing localhost"  0 "$(wf 'http://notlocalhost.com/')"
+run_test "public IPv6 2606:4700::1111"     0 "$(wf 'http://[2606:4700::1111]/')"
+run_test "NAT64 to public IPv4"            0 "$(wf 'http://[64:ff9b::8.8.8.8]/')"
+run_test "6to4 to public IPv4"             0 "$(wf 'http://[2002:808:808::]/')"
 run_test "public with port"                0 "$(wf 'http://example.com:8443/')"
 run_test "public with path and query"      0 "$(wf 'https://example.com/path?q=1')"
 

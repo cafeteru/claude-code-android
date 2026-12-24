@@ -29,10 +29,10 @@ cc_require_installed_prerequisites() {
   # Maintainer option: use a Termux that already has every prerequisite,
   # without upgrading or reinstalling packages. The prerequisites are checked.
   local command package
-  for command in bash curl jq base64 sha256sum tar gzip timeout stat realpath dpkg-query mktemp cmp grep cut sort ls readlink dirname basename uname env date touch mv rm mkdir rmdir chmod; do
+  for command in bash curl jq base64 sha256sum tar gzip timeout stat realpath dpkg-query mktemp cmp grep cut sort ls readlink dirname basename uname env date touch mv rm mkdir rmdir chmod df head gpg; do
     command -v "$command" >/dev/null 2>&1 || { printf '[claude] missing prerequisite: %s\n' "$command" >&2; return 1; }
   done
-  for package in bash curl jq coreutils tar gzip glibc glibc-runner patchelf-glibc termux-exec; do
+  for package in bash curl jq coreutils tar gzip gnupg glibc glibc-runner patchelf-glibc termux-exec; do
     [ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null)" = 'install ok installed' ] || {
       printf '[claude] required package is not installed: %s\n' "$package" >&2; return 1;
     }
@@ -224,6 +224,41 @@ cc_choose_search() {
   fi
   CC_SYSTEM_RIPGREP=1
   ok "Claude will search with Termux's ripgrep on this Android"
+}
+
+cc_has_space() {
+  # A release is about 233 MB and patching it rewrites the file. Fails only when
+  # the free space can be read and is under 500 MB.
+  local free
+  free="$(df -P -k "$1" 2>/dev/null | { read -r _; read -r _ _ _ free _; printf '%s' "$free"; })"
+  case "$free" in ''|*[!0-9]*) return 0 ;; esac
+  [ "$free" -ge 512000 ]
+}
+
+cc_release_checksum() {
+  # Print the linux-arm64 checksum of release VERSION from the manifest at BASE.
+  # From 2.1.89 Anthropic signs the manifest; the signature must match the
+  # release key published at https://code.claude.com/docs/en/setup, so a changed
+  # manifest is refused. 1: bad signature or manifest. 2: could not check.
+  local base="$1" version="$2" dir status sum
+  local key=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+  dir="$(mktemp -d "$PREFIX/tmp/cc-sig.XXXXXX")" || return 2
+  curl -fsSL --max-time 10 "$base/manifest.json" -o "$dir/manifest.json" 2>/dev/null || { rm -rf "$dir"; return 2; }
+  if [ "$(printf '%s\n%s\n' 2.1.89 "$version" | sort -V | head -n 1)" = 2.1.89 ]; then
+    command -v gpg >/dev/null 2>&1 &&
+      curl -fsSL --max-time 10 "$base/manifest.json.sig" -o "$dir/manifest.sig" 2>/dev/null &&
+      curl -fsSL --max-time 10 https://downloads.claude.ai/keys/claude-code.asc -o "$dir/key.asc" 2>/dev/null ||
+      { rm -rf "$dir"; return 2; }
+    status="$(gpg --homedir "$dir" --batch --no-autostart --quiet --import "$dir/key.asc" >/dev/null 2>&1 &&
+      gpg --homedir "$dir" --batch --no-autostart --status-fd 1 --verify "$dir/manifest.sig" "$dir/manifest.json" 2>/dev/null)" ||
+      { rm -rf "$dir"; return 1; }
+    grep -qE "^\[GNUPG:\] VALIDSIG .*$key\$" <<<"$status" || { rm -rf "$dir"; return 1; }
+  fi
+  # A signed manifest names its release, so an older one cannot stand in.
+  sum="$(jq -er --arg v "$version" 'select((.version // $v) == $v) | .platforms["linux-arm64"].checksum' "$dir/manifest.json" 2>/dev/null)" ||
+    { rm -rf "$dir"; return 1; }
+  rm -rf "$dir"
+  printf '%s' "$sum"
 }
 
 smoke_test() {

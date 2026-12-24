@@ -1,10 +1,6 @@
 # Claude Code on Android
 
 <p align="center">
-  <img src="assets/logo.png" alt="Ferrum Flux Fenice phoenix logo" width="120">
-</p>
-
-<p align="center">
   <strong>Native, on-device Claude Code for your Android phone. No root, no cloud VM.</strong>
 </p>
 
@@ -27,7 +23,7 @@
 Open Termux and run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/install.sh -o install.sh
 bash install.sh
 ```
 
@@ -45,7 +41,6 @@ Want to read the script before it runs? Open [`install.sh`](install.sh) here, or
 > [!TIP]
 > **Need a hand?** Start with [troubleshooting and recovery](#troubleshooting-and-recovery), or the [FAQ](docs/faq.md) for common install questions.
 
-<!-- LOCKED: Maintainer-approved wording for Paths A, B, and C. Do not edit without Erin's OK. -->
 
 ## Choose an Install Path
 
@@ -80,7 +75,6 @@ To check your phone, turn on Developer options and look for **Settings → Syste
 
 [Full Path C guide](docs/avf-guide.md)
 
-<!-- END LOCKED -->
 
 <a id="whats-in-this-repo"></a>
 <a id="mcp-voice-pdf-adb"></a>
@@ -116,7 +110,7 @@ Compatibility comes from real phones, not Android version numbers.
 - Since 3.0.0 it also runs on the Moto G7 Power (Android 10) and Galaxy S7 (Android 8), which used to need the pinned fallback. Path B works on the Moto. On the S7 it doesn't install with the current `proot` ([details](docs/install.md#step-1-set-up-ubuntu)), so use Path A there.
 - Path C works on the Pixel 6 and Pixel 10 Pro (Android 17).
 
-Dates, saved results, and community reports: **[Device compatibility and evidence](docs/device-compatibility.md)**. Tested another phone? [Send a device report](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=device_report.yml).
+Dates, saved results, and community reports: **[Device compatibility and evidence](docs/device-compatibility.md)**. Tested another phone? [Send a device report](https://github.com/cafeteru/claude-code-android/issues/new?template=device_report.yml).
 
 ## Security on a Personal Phone
 
@@ -152,7 +146,7 @@ Coming back to an older install?
 - **Path A from this repo:** run the [install commands](#quick-install) again to get the newest launcher. Your login and settings stay.
 - **The old pinned install (Claude Code 2.1.112 through npm):** use the [migration steps](docs/install.md#upgrading-from-a-pinned-v2x-install) instead of reinstalling over it.
 
-Reporting a bug? The [bug form](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=bug_report.yml) asks for your path, Android version, `uname -m`, Claude Code version, and the exact error.
+Reporting a bug? The [bug form](https://github.com/cafeteru/claude-code-android/issues/new?template=bug_report.yml) asks for your path, Android version, `uname -m`, Claude Code version, and the exact error.
 
 <a id="alternative-remote-control"></a>
 <a id="other-projects-other-ways-in"></a>
@@ -184,24 +178,10 @@ This project is listed in [Awesome Claude Code's Documentation, Knowledge & Lear
 
 Found a bug, tested another phone, or improved a workaround?
 
-- [Open a bug report](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=bug_report.yml)
-- [Submit a device report](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=device_report.yml)
-- Ask a question or tell me it worked in [Discussions](https://github.com/ferrumclaudepilgrim/claude-code-android/discussions)
+- [Open a bug report](https://github.com/cafeteru/claude-code-android/issues/new?template=bug_report.yml)
+- [Submit a device report](https://github.com/cafeteru/claude-code-android/issues/new?template=device_report.yml)
+- Ask a question or tell me it worked in [Discussions](https://github.com/cafeteru/claude-code-android/discussions)
 - Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before opening a pull request
-
-## From the Maintainer
-
-Ferrum_Flux_Fenice again. Version 3 is a mix of three things:
-
-1. A focus on informed choices: the installer explains its plan, asks before installing extras, and needs a deliberate y or n.
-2. Current Claude Code running natively again on Android 8 and 10.
-3. Expanded Android Virtualization Framework (AVF) documentation.
-
-This started as a way to have fun and learn. It has done both, and then some. I'll keep maintaining it and do my best to keep it up to date. The lessons from this project and my other work have become my career and my passion, and I'm grateful for that.
-
-Have fun, build safely, and open an issue or PR if you have something to contribute.
-
-[@ferrumclaudepilgrim](https://github.com/ferrumclaudepilgrim) · Ferrum_Flux_Fenice · Erin
 
 <a id="license"></a>
 

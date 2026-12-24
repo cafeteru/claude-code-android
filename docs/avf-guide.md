@@ -50,7 +50,7 @@ I've only tested the two Tensor Pixels above. Beyond that, here's what's reporte
 - **Snapdragon:** the first Snapdragon phone reported with the Linux Terminal is the Redmagic 12 Pro on Android 17, announced 2026-11-04 (reported by 9to5Google). I don't own this device.
 - **Exynos:** support on the Exynos Galaxy S26 and S26+ with One UI 8.5 has been reported in Samsung release material and by 9to5Google. I don't own these either, and Snapdragon variants of the same phones may differ.
 
-Treat both as reported compatibility, not first-hand evidence. If you test a device I haven't, [open a device report](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=device_report.yml).
+Treat both as reported compatibility, not first-hand evidence. If you test a device I haven't, [open a device report](https://github.com/cafeteru/claude-code-android/issues/new?template=device_report.yml).
 
 ---
 
@@ -548,4 +548,4 @@ The Terminal app launches the VM via Android's VirtualizationService, which in t
 
 ---
 
-*Last reviewed 2026-12-13 (docs only beyond the Pixel 6 checks above). The AVF path was re-verified end to end on Pixel 6 and Pixel 10 Pro (Android 17) on 2026-05-26, with the additional Pixel 6 checks in this revision (sign-in, Port control, memory, file transfer speed, preinstalled tools, GPU, firewall state, USB/KVM, and the running-services name) added 2026-12-12. Earlier baseline testing on Pixel 10 Pro, Android 16, dated 2026-04-01. See [Google's AVF documentation](https://source.android.com/docs/core/virtualization) for how AVF itself works. If you test on a different device, please [open an issue](https://github.com/ferrumclaudepilgrim/claude-code-android/issues/new?template=device_report.yml) with your results.*
+*Last reviewed 2026-12-13 (docs only beyond the Pixel 6 checks above). The AVF path was re-verified end to end on Pixel 6 and Pixel 10 Pro (Android 17) on 2026-05-26, with the additional Pixel 6 checks in this revision (sign-in, Port control, memory, file transfer speed, preinstalled tools, GPU, firewall state, USB/KVM, and the running-services name) added 2026-12-12. Earlier baseline testing on Pixel 10 Pro, Android 16, dated 2026-04-01. See [Google's AVF documentation](https://source.android.com/docs/core/virtualization) for how AVF itself works. If you test on a different device, please [open an issue](https://github.com/cafeteru/claude-code-android/issues/new?template=device_report.yml) with your results.*

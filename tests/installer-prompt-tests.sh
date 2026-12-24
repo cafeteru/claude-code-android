@@ -18,7 +18,7 @@ no(){ FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 BASH_BIN="$(command -v bash)"
 
 DEV_EXPECTED="git gh wget python openssh tree make clang file xxd htop bat fzf poppler tmux"
-REPO_URL="https://github.com/ferrumclaudepilgrim/claude-code-android"
+REPO_URL="https://github.com/cafeteru/claude-code-android"
 
 block(){ awk '/^# SYNC:BEGIN prompts/ { p=1; next } /^# SYNC:END prompts/ { exit } p { print }' "$1"; }
 
@@ -583,8 +583,8 @@ EOF
     [ $RC -eq 1 ] && ! grep -q CONTINUED <<<"$OUT" && ok "$name: a Google Play build stops with exit 1" || no "$name: a Google Play build stops with exit 1 (rc=$RC)"
     grep -Fq 'This is Termux from Google Play.' <<<"$OUT" && grep -Fq 'Nothing was changed.' <<<"$OUT" \
       && ok "$name: the stop says what happened and that nothing changed" || no "$name: the stop says what happened and that nothing changed"
-    grep -Fxq '     https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/docs/install.md#path-b-proot-distro-ubuntu' <<<"$OUT" \
-      && grep -Fxq '     https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/docs/troubleshooting.md#termux-from-google-play-has-issues' <<<"$OUT" \
+    grep -Fxq '     https://github.com/cafeteru/claude-code-android/blob/main/docs/install.md#path-b-proot-distro-ubuntu' <<<"$OUT" \
+      && grep -Fxq '     https://github.com/cafeteru/claude-code-android/blob/main/docs/troubleshooting.md#termux-from-google-play-has-issues' <<<"$OUT" \
       && ok "$name: both choices link on one unbroken line" || no "$name: both choices link on one unbroken line"
     grep -Fq '1. Keep this Termux' <<<"$OUT" && grep -Fq '2. Switch to Termux from F-Droid' <<<"$OUT" \
       && ok "$name: the stop offers both choices" || no "$name: the stop offers both choices"

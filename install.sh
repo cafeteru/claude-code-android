@@ -248,10 +248,10 @@ cc_require_installed_prerequisites() {
   # Maintainer option: use a Termux that already has every prerequisite,
   # without upgrading or reinstalling packages. The prerequisites are checked.
   local command package
-  for command in bash curl jq base64 sha256sum tar gzip timeout stat realpath dpkg-query mktemp cmp grep cut sort ls readlink dirname basename uname env date touch mv rm mkdir rmdir chmod; do
+  for command in bash curl jq base64 sha256sum tar gzip timeout stat realpath dpkg-query mktemp cmp grep cut sort ls readlink dirname basename uname env date touch mv rm mkdir rmdir chmod df head gpg; do
     command -v "$command" >/dev/null 2>&1 || { printf '[claude] missing prerequisite: %s\n' "$command" >&2; return 1; }
   done
-  for package in bash curl jq coreutils tar gzip glibc glibc-runner patchelf-glibc termux-exec; do
+  for package in bash curl jq coreutils tar gzip gnupg glibc glibc-runner patchelf-glibc termux-exec; do
     [ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null)" = 'install ok installed' ] || {
       printf '[claude] required package is not installed: %s\n' "$package" >&2; return 1;
     }
@@ -445,6 +445,41 @@ cc_choose_search() {
   ok "Claude will search with Termux's ripgrep on this Android"
 }
 
+cc_has_space() {
+  # A release is about 233 MB and patching it rewrites the file. Fails only when
+  # the free space can be read and is under 500 MB.
+  local free
+  free="$(df -P -k "$1" 2>/dev/null | { read -r _; read -r _ _ _ free _; printf '%s' "$free"; })"
+  case "$free" in ''|*[!0-9]*) return 0 ;; esac
+  [ "$free" -ge 512000 ]
+}
+
+cc_release_checksum() {
+  # Print the linux-arm64 checksum of release VERSION from the manifest at BASE.
+  # From 2.1.89 Anthropic signs the manifest; the signature must match the
+  # release key published at https://code.claude.com/docs/en/setup, so a changed
+  # manifest is refused. 1: bad signature or manifest. 2: could not check.
+  local base="$1" version="$2" dir status sum
+  local key=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+  dir="$(mktemp -d "$PREFIX/tmp/cc-sig.XXXXXX")" || return 2
+  curl -fsSL --max-time 10 "$base/manifest.json" -o "$dir/manifest.json" 2>/dev/null || { rm -rf "$dir"; return 2; }
+  if [ "$(printf '%s\n%s\n' 2.1.89 "$version" | sort -V | head -n 1)" = 2.1.89 ]; then
+    command -v gpg >/dev/null 2>&1 &&
+      curl -fsSL --max-time 10 "$base/manifest.json.sig" -o "$dir/manifest.sig" 2>/dev/null &&
+      curl -fsSL --max-time 10 https://downloads.claude.ai/keys/claude-code.asc -o "$dir/key.asc" 2>/dev/null ||
+      { rm -rf "$dir"; return 2; }
+    status="$(gpg --homedir "$dir" --batch --no-autostart --quiet --import "$dir/key.asc" >/dev/null 2>&1 &&
+      gpg --homedir "$dir" --batch --no-autostart --status-fd 1 --verify "$dir/manifest.sig" "$dir/manifest.json" 2>/dev/null)" ||
+      { rm -rf "$dir"; return 1; }
+    grep -qE "^\[GNUPG:\] VALIDSIG .*$key\$" <<<"$status" || { rm -rf "$dir"; return 1; }
+  fi
+  # A signed manifest names its release, so an older one cannot stand in.
+  sum="$(jq -er --arg v "$version" 'select((.version // $v) == $v) | .platforms["linux-arm64"].checksum' "$dir/manifest.json" 2>/dev/null)" ||
+    { rm -rf "$dir"; return 1; }
+  rm -rf "$dir"
+  printf '%s' "$sum"
+}
+
 smoke_test() {
   # 0 is --init-only success, 1 a crash, 2 inconclusive. The probe uses
   # isolated user settings, HOME and working directory.
@@ -473,7 +508,7 @@ smoke_test() {
 # Optional package sets. Required packages are installed separately, always.
 CC_DEV_PKGS="git gh wget python openssh tree make clang file xxd htop bat fzf poppler tmux"
 CC_API_PKGS="termux-api"
-CC_REPO_URL="https://github.com/ferrumclaudepilgrim/claude-code-android"
+CC_REPO_URL="https://github.com/cafeteru/claude-code-android"
 
 # Google Play Termux can't run the glibc programs Path A needs; Android blocks
 # them. Stop before anything changes.
@@ -593,8 +628,8 @@ cc_choose_extras(){
   Always installed, because Claude
   Code needs them: package updates,
   curl, jq, which, termux-exec,
-  coreutils, tar, gzip and the glibc
-  runtime.
+  coreutils, tar, gzip, gnupg and
+  the glibc runtime.
 
   Your package config files are kept.
 
@@ -732,6 +767,8 @@ cc_restore_settings(){
 # be put back, the new helper stays.
 cc_undo_uncommitted(){
   [ "${CC_NATIVE_COMMITTED:-0}" != 1 ] || return 0
+  # A download cut short, or not yet tested, is never used again.
+  [ -z "${STAGED_BINARY:-}" ] || rm -f "$STAGED_BINARY"
   if [ -n "${CC_SETTINGS_BACKUP:-}" ]; then
     if ! cc_restore_settings "${SF:?}"; then
       warn "kept the new native components, because settings.json still names them; re-run the installer"
@@ -749,6 +786,7 @@ CC_NATIVE_COMMITTED=0
 CC_NATIVE_PENDING_LINK=''
 CC_NATIVE_PREVIOUS_LINK=''
 CC_SETTINGS_BACKUP=''
+STAGED_BINARY=''
 
 # Download a release with progress on a terminal. Fail on a stall (under
 # 1 KB/s for 60 s) instead of a total time cap, so a slow but moving download
@@ -802,8 +840,8 @@ cc_keep_records(){
 # Other ways to run Claude Code, shown when it cannot start on this phone.
 cc_other_paths(){
   info "Other ways to run Claude Code on this phone:"
-  info "  Path B, Ubuntu in proot-distro: https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/docs/install.md#path-b-proot-distro-ubuntu"
-  info "  Legacy pinned Claude Code 2.1.112: https://github.com/ferrumclaudepilgrim/claude-code-android/blob/main/install-pinned.sh"
+  info "  Path B, Ubuntu in proot-distro: https://github.com/cafeteru/claude-code-android/blob/main/docs/install.md#path-b-proot-distro-ubuntu"
+  info "  Legacy pinned Claude Code 2.1.112: https://github.com/cafeteru/claude-code-android/blob/main/install-pinned.sh"
 }
 
 # After the optional packages, run claude again, so the version reported at
@@ -894,7 +932,7 @@ if [ "$state" = pinned ]; then
   info "An older pinned v2.x install is present."
   info "To upgrade WITHOUT losing your sessions, login, or settings, use the"
   info "migration script instead of this installer:"
-  printf '\n    curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/migrate.sh -o migrate.sh\n    bash migrate.sh\n\n'
+  printf '\n    curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/migrate.sh -o migrate.sh\n    bash migrate.sh\n\n'
   info "This installer does not remove npm installs; migrate.sh does that safely."
   exit 0
 fi
@@ -968,7 +1006,7 @@ info "apt-get full-upgrade (fixes any bootstrap/current library mismatches)"
 apt-get full-upgrade $APT_OPTS >/dev/null || fail "apt-get full-upgrade failed"
 
 info "installing base packages"
-apt-get install $APT_OPTS curl jq which termux-exec coreutils tar gzip >/dev/null || fail "base package install failed"
+apt-get install $APT_OPTS curl jq which termux-exec coreutils tar gzip gnupg >/dev/null || fail "base package install failed"
 ok "base tools installed"
 
 # --- glibc-runner + patchelf-glibc ---
@@ -1016,15 +1054,21 @@ mkdir -p "$VERSIONS_DIR" "$HOME/.claude"
 
 DL_BASE="https://downloads.claude.ai/claude-code-releases/$LATEST"
 
+cc_has_space "$VERSIONS_DIR" || fail "Less than 500 MB free. Nothing was downloaded. Free some space and re-run."
 info "downloading $LATEST linux-arm64 binary (~233 MB)"
 cc_fetch_release "$DL_BASE/linux-arm64/claude" "$STAGED_BINARY"
 
-info "verifying checksum against published manifest"
-EXP="$(curl -fsSL --max-time 10 "$DL_BASE/manifest.json" 2>/dev/null | jq -er '.platforms["linux-arm64"].checksum' 2>/dev/null || true)"
+info "verifying the signed manifest and checksum"
+SIG_RC=0
+EXP="$(cc_release_checksum "$DL_BASE" "$LATEST")" || SIG_RC=$?
+if [ "$SIG_RC" = 1 ]; then
+  rm -f "$STAGED_BINARY"
+  fail "the release manifest is not validly signed by Anthropic; nothing was installed"
+fi
 ACT="$(sha256sum "$STAGED_BINARY" | cut -d' ' -f1)"
 if [ -z "$EXP" ]; then
   rm -f "$STAGED_BINARY"
-  fail "could not read checksum from manifest"
+  fail "could not check the release manifest (network, or gpg missing: pkg install gnupg)"
 fi
 if [ "$EXP" != "$ACT" ]; then
   rm -f "$STAGED_BINARY"
@@ -1065,6 +1109,10 @@ if [ "${REFRESH:-0}" = 1 ]; then
   elif [ ! -f "$TERMUX_EXEC" ]; then
     apt-get install -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold termux-exec >/dev/null || fail "termux-exec install failed"
     cc_native_paths
+  fi
+  # Updates check Anthropic's signature with gpg.
+  if [ "${CC_USE_INSTALLED_PREREQUISITES:-0}" != 1 ] && ! command -v gpg >/dev/null 2>&1; then
+    apt-get install -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold gnupg >/dev/null || fail "gnupg install failed"
   fi
   trap 'cc_undo_uncommitted' EXIT
   cc_install_native_runtime || fail "native execution components could not be installed; existing launcher retained"
@@ -1116,14 +1164,17 @@ STAMP="\$VERSIONS_DIR/.last-update-check"
 # The installer's final check gives a private copy of the version records.
 BLOCKLIST="\${CC_RECORDS_DIR:-\$VERSIONS_DIR}/.blocklist"
 VERIFIED="\${CC_RECORDS_DIR:-\$VERSIONS_DIR}/.verified"
+UNSURE="\${CC_RECORDS_DIR:-\$VERSIONS_DIR}/.inconclusive"
 unset CC_RECORDS_DIR
 RATE_LIMIT=86400
 
-$(declare -f cc_native_ready cc_merge_settings cc_context smoke_test)
+$(declare -f cc_native_ready cc_merge_settings cc_context cc_has_space cc_release_checksum smoke_test)
 
 # claude --cca-version prints the claude-code-android release that wrote this
 # launcher and exits, without starting Claude Code.
+# Everything after "--" belongs to Claude, here and for --update-now.
 for a in "\$@"; do
+  [ "\$a" != -- ] || break
   if [ "\$a" = --cca-version ]; then echo "claude-code-android \$CCA_VERSION"; exit 0; fi
 done
 
@@ -1150,10 +1201,33 @@ record_blocked() {
   printf '%s\\t%s\\n' "\$1" "\$context" >> "\$BLOCKLIST"
 }
 
+# A check that neither passed nor crashed is not repeated for an hour, as long as
+# an already verified version can start instead.
+record_unsure() {
+  printf '%s\\t%s\\t%s\\n' "\$1" "\$2" "\$(date +%s)" >> "\$UNSURE"
+}
+recently_unsure() {
+  local version context when after
+  after=\$(( \$(date +%s) - 3600 ))
+  [ -f "\$UNSURE" ] || return 1
+  while IFS=\$'\\t' read -r version context when; do
+    [ "\$version" = "\$1" ] && [ "\$context" = "\$2" ] && [ "\${when:-0}" -gt "\$after" ] && return 0
+  done < "\$UNSURE"
+  return 1
+}
+fallback_ready() {
+  local version="\${verified%%[[:space:]]*}" context
+  [ -n "\$version" ] && [ -f "\$VERSIONS_DIR/\$version" ] || return 1
+  context=\$(cc_context "\$VERSIONS_DIR/\$version") || return 1
+  [ "\$verified" = "\$(printf '%s\\t%s' "\$version" "\$context")" ]
+}
+
 force_update=0
 args=()
+literal=0
 for a in "\$@"; do
-  if [ "\$a" = --update-now ]; then force_update=1; else args+=("\$a"); fi
+  [ "\$a" != -- ] || literal=1
+  if [ "\$literal" = 0 ] && [ "\$a" = --update-now ]; then force_update=1; else args+=("\$a"); fi
 done
 should_check=0
 if [ "\$force_update" = 1 ] || [ ! -f "\$STAMP" ]; then
@@ -1172,7 +1246,7 @@ unset CC_SKIP_UPDATE_CHECK
 # captured output stay as quiet as before.
 cc_tell=0
 if [ -t 1 ] && [ -t 2 ]; then cc_tell=1; fi
-for a in "\${args[@]}"; do case "\$a" in -p|--print) cc_tell=0 ;; esac; done
+for a in "\${args[@]}"; do case "\$a" in --) break ;; -p|--print) cc_tell=0 ;; esac; done
 cc_say() { [ "\$cc_tell" = 1 ] && printf '[claude] %s\\n' "\$1" >&2; return 0; }
 
 if [ "\$should_check" = 1 ]; then
@@ -1212,7 +1286,11 @@ if [ "\$should_check" = 1 ]; then
       tmp="\$new_bin.\$\$.tmp"
       # A release that crashed here is remembered by its version alone and not
       # downloaded again; removing .blocklist allows a retry.
-      if [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ] && ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null; then
+      if [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ] && ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null &&
+        ! cc_has_space "\$VERSIONS_DIR"; then
+        retry_update_soon
+        echo '[claude] update: less than 500 MB free, using cached' >&2
+      elif [ ! -e "\$new_bin" ] && [ ! -L "\$new_bin" ] && ! grep -qxF "\$latest" "\$BLOCKLIST" 2>/dev/null; then
         dl="https://downloads.claude.ai/claude-code-releases/\$latest"
         cc_say "downloading \$latest"
         # Fail on a stall (under 1 KB/s for 60 s), not on a total time cap, so
@@ -1225,9 +1303,13 @@ if [ "\$should_check" = 1 ]; then
         fi
         if [ "\$dlrc" = 0 ] && [ -s "\$tmp" ]; then
           cc_say "verifying \$latest"
-          exp=\$(curl -fsSL --max-time 5 "\$dl/manifest.json" 2>/dev/null | jq -er '.platforms["linux-arm64"].checksum' 2>/dev/null || echo '')
+          sig_rc=0
+          exp=\$(cc_release_checksum "\$dl" "\$latest") || sig_rc=\$?
           act=\$(sha256sum "\$tmp" 2>/dev/null | cut -d' ' -f1)
-          if [ -z "\$exp" ] || [ "\$exp" != "\$act" ]; then
+          if [ "\$sig_rc" = 1 ]; then
+            rm -f "\$tmp"; retry_update_soon
+            echo '[claude] update: the release manifest is not validly signed, using cached' >&2
+          elif [ -z "\$exp" ] || [ "\$exp" != "\$act" ]; then
             rm -f "\$tmp"; retry_update_soon
             echo '[claude] update: release checksum unavailable or mismatched, using cached' >&2
           elif ! chmod +x "\$tmp" || ! LD_PRELOAD= "\$PATCHELF" --set-interpreter "\$GLIBC_LD" "\$tmp" 2>/dev/null; then
@@ -1294,6 +1376,7 @@ for cand in \$(ls -1 "\$VERSIONS_DIR" 2>/dev/null | grep -E '^[0-9]+\\.[0-9]+\\.
   context=\$(cc_context "\$cpath") || continue
   is_blocked "\$cand" "\$context" && continue
   if [ "\$verified" = "\$(printf '%s\\t%s' "\$cand" "\$context")" ]; then bin="\$cpath"; break; fi
+  [ "\$force_update" = 0 ] && recently_unsure "\$cand" "\$context" && fallback_ready && continue
   interp=\$(LD_PRELOAD= "\$PATCHELF" --print-interpreter "\$cpath" 2>/dev/null || echo unknown)
   if [ "\$interp" != "\$GLIBC_LD" ]; then
     if ! LD_PRELOAD= "\$PATCHELF" --set-interpreter "\$GLIBC_LD" "\$cpath" 2>/dev/null; then continue; fi
@@ -1308,6 +1391,7 @@ for cand in \$(ls -1 "\$VERSIONS_DIR" 2>/dev/null | grep -E '^[0-9]+\\.[0-9]+\\.
     record_blocked "\$cand" "\$cpath"
     echo "[claude] \$cand crashes in this environment; trying the previous version" >&2
   else
+    record_unsure "\$cand" "\$context"
     echo "[claude] could not verify \$cand; trying the previous version" >&2
   fi
 done

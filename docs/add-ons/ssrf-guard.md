@@ -13,12 +13,14 @@ A Claude Code hook is a small script Claude Code runs automatically at set point
 For WebFetch, the hook checks the URL. For WebSearch, a query without `://` passes as a plain search; otherwise the entire query is parsed as a URL. It does not extract a URL from surrounding prose. Recognized destinations include:
 
 - **RFC 1918 private ranges** (the standard private IP blocks used on home and office networks): 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
-- **Loopback**: 127.0.0.0/8, localhost, ::1
+- **Loopback**: 127.0.0.0/8, localhost and any `*.localhost` name (with or without a trailing dot), ::1
 - **Link-local**: 169.254.0.0/16, fe80::/10
 - **Carrier-grade NAT**: 100.64.0.0/10
 - **Cloud metadata endpoints**: 169.254.169.254, metadata.google.internal, metadata.goog
 - **IPv6 unspecified and ULA** (Unique Local Address, the IPv6 equivalent of a private range): ::, fc00::/7
 - **Non-HTTP schemes**: file://, ftp://, gopher://, data://, javascript://, etc.
+- **Multicast**: 224.0.0.0/4, ff00::/8
+- **IPv4 inside IPv6**: mapped, compatible, translated, NAT64 (64:ff9b::/96) and 6to4 (2002::/16) addresses are checked against the IPv4 rules; the NAT64 local-use prefix 64:ff9b:1::/48 is always blocked
 - **Reserved/documentation ranges**: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 198.18.0.0/15, 240.0.0.0/4
 
 It also handles the IPv4 encoding forms that Node's URL parser normalizes at parse time (the WHATWG URL parser is the web standard implementation Node uses to interpret a URL string), before applying its literal-address rules. This normalizes the hook input; it does not prove that every upstream fetching implementation uses an identical parser:
@@ -60,7 +62,7 @@ Or download the public script, then read it before registering the hook:
 
 ```bash
 mkdir -p ~/.claude/hooks
-curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/examples/ssrf-guard.sh \
+curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/examples/ssrf-guard.sh \
   -o ~/.claude/hooks/ssrf-guard.sh
 chmod +x ~/.claude/hooks/ssrf-guard.sh
 ```
@@ -130,4 +132,4 @@ See [`examples/ssrf-guard.sh`](../../examples/ssrf-guard.sh) for the full script
 
 ---
 
-*Last reviewed 2026-12-07 (docs only, no new phone tests). The example script is unchanged.*
+*Last reviewed 2026-12-23. The example script gained more address checks, tested off-device only. If you copied it earlier, copy it again.*

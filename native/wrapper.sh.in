@@ -19,6 +19,7 @@ STAMP="$VERSIONS_DIR/.last-update-check"
 # The installer's final check gives a private copy of the version records.
 BLOCKLIST="${CC_RECORDS_DIR:-$VERSIONS_DIR}/.blocklist"
 VERIFIED="${CC_RECORDS_DIR:-$VERSIONS_DIR}/.verified"
+UNSURE="${CC_RECORDS_DIR:-$VERSIONS_DIR}/.inconclusive"
 unset CC_RECORDS_DIR
 RATE_LIMIT=86400
 
@@ -26,7 +27,9 @@ RATE_LIMIT=86400
 
 # claude --cca-version prints the claude-code-android release that wrote this
 # launcher and exits, without starting Claude Code.
+# Everything after "--" belongs to Claude, here and for --update-now.
 for a in "$@"; do
+  [ "$a" != -- ] || break
   if [ "$a" = --cca-version ]; then echo "claude-code-android $CCA_VERSION"; exit 0; fi
 done
 
@@ -53,10 +56,33 @@ record_blocked() {
   printf '%s\t%s\n' "$1" "$context" >> "$BLOCKLIST"
 }
 
+# A check that neither passed nor crashed is not repeated for an hour, as long as
+# an already verified version can start instead.
+record_unsure() {
+  printf '%s\t%s\t%s\n' "$1" "$2" "$(date +%s)" >> "$UNSURE"
+}
+recently_unsure() {
+  local version context when after
+  after=$(( $(date +%s) - 3600 ))
+  [ -f "$UNSURE" ] || return 1
+  while IFS=$'\t' read -r version context when; do
+    [ "$version" = "$1" ] && [ "$context" = "$2" ] && [ "${when:-0}" -gt "$after" ] && return 0
+  done < "$UNSURE"
+  return 1
+}
+fallback_ready() {
+  local version="${verified%%[[:space:]]*}" context
+  [ -n "$version" ] && [ -f "$VERSIONS_DIR/$version" ] || return 1
+  context=$(cc_context "$VERSIONS_DIR/$version") || return 1
+  [ "$verified" = "$(printf '%s\t%s' "$version" "$context")" ]
+}
+
 force_update=0
 args=()
+literal=0
 for a in "$@"; do
-  if [ "$a" = --update-now ]; then force_update=1; else args+=("$a"); fi
+  [ "$a" != -- ] || literal=1
+  if [ "$literal" = 0 ] && [ "$a" = --update-now ]; then force_update=1; else args+=("$a"); fi
 done
 should_check=0
 if [ "$force_update" = 1 ] || [ ! -f "$STAMP" ]; then
@@ -75,7 +101,7 @@ unset CC_SKIP_UPDATE_CHECK
 # captured output stay as quiet as before.
 cc_tell=0
 if [ -t 1 ] && [ -t 2 ]; then cc_tell=1; fi
-for a in "${args[@]}"; do case "$a" in -p|--print) cc_tell=0 ;; esac; done
+for a in "${args[@]}"; do case "$a" in --) break ;; -p|--print) cc_tell=0 ;; esac; done
 cc_say() { [ "$cc_tell" = 1 ] && printf '[claude] %s\n' "$1" >&2; return 0; }
 
 if [ "$should_check" = 1 ]; then
@@ -115,7 +141,11 @@ if [ "$should_check" = 1 ]; then
       tmp="$new_bin.$$.tmp"
       # A release that crashed here is remembered by its version alone and not
       # downloaded again; removing .blocklist allows a retry.
-      if [ ! -e "$new_bin" ] && [ ! -L "$new_bin" ] && ! grep -qxF "$latest" "$BLOCKLIST" 2>/dev/null; then
+      if [ ! -e "$new_bin" ] && [ ! -L "$new_bin" ] && ! grep -qxF "$latest" "$BLOCKLIST" 2>/dev/null &&
+        ! cc_has_space "$VERSIONS_DIR"; then
+        retry_update_soon
+        echo '[claude] update: less than 500 MB free, using cached' >&2
+      elif [ ! -e "$new_bin" ] && [ ! -L "$new_bin" ] && ! grep -qxF "$latest" "$BLOCKLIST" 2>/dev/null; then
         dl="https://downloads.claude.ai/claude-code-releases/$latest"
         cc_say "downloading $latest"
         # Fail on a stall (under 1 KB/s for 60 s), not on a total time cap, so
@@ -128,9 +158,13 @@ if [ "$should_check" = 1 ]; then
         fi
         if [ "$dlrc" = 0 ] && [ -s "$tmp" ]; then
           cc_say "verifying $latest"
-          exp=$(curl -fsSL --max-time 5 "$dl/manifest.json" 2>/dev/null | jq -er '.platforms["linux-arm64"].checksum' 2>/dev/null || echo '')
+          sig_rc=0
+          exp=$(cc_release_checksum "$dl" "$latest") || sig_rc=$?
           act=$(sha256sum "$tmp" 2>/dev/null | cut -d' ' -f1)
-          if [ -z "$exp" ] || [ "$exp" != "$act" ]; then
+          if [ "$sig_rc" = 1 ]; then
+            rm -f "$tmp"; retry_update_soon
+            echo '[claude] update: the release manifest is not validly signed, using cached' >&2
+          elif [ -z "$exp" ] || [ "$exp" != "$act" ]; then
             rm -f "$tmp"; retry_update_soon
             echo '[claude] update: release checksum unavailable or mismatched, using cached' >&2
           elif ! chmod +x "$tmp" || ! LD_PRELOAD= "$PATCHELF" --set-interpreter "$GLIBC_LD" "$tmp" 2>/dev/null; then
@@ -197,6 +231,7 @@ for cand in $(ls -1 "$VERSIONS_DIR" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9
   context=$(cc_context "$cpath") || continue
   is_blocked "$cand" "$context" && continue
   if [ "$verified" = "$(printf '%s\t%s' "$cand" "$context")" ]; then bin="$cpath"; break; fi
+  [ "$force_update" = 0 ] && recently_unsure "$cand" "$context" && fallback_ready && continue
   interp=$(LD_PRELOAD= "$PATCHELF" --print-interpreter "$cpath" 2>/dev/null || echo unknown)
   if [ "$interp" != "$GLIBC_LD" ]; then
     if ! LD_PRELOAD= "$PATCHELF" --set-interpreter "$GLIBC_LD" "$cpath" 2>/dev/null; then continue; fi
@@ -211,6 +246,7 @@ for cand in $(ls -1 "$VERSIONS_DIR" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9
     record_blocked "$cand" "$cpath"
     echo "[claude] $cand crashes in this environment; trying the previous version" >&2
   else
+    record_unsure "$cand" "$context"
     echo "[claude] could not verify $cand; trying the previous version" >&2
   fi
 done

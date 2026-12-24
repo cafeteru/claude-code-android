@@ -130,7 +130,7 @@ ok "Claude Code installed: $CLAUDE_VER"
 # not redirect the search on 2.1.112 (the bundle still spawns the missing vendored
 # path); the symlink is what works. $CC_DIR is still writable here, before the pin
 # lock below. This is the same fix as scripts/fix-ripgrep.sh, run at install time.
-FIX_RG_URL="https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/scripts/fix-ripgrep.sh"
+FIX_RG_URL="https://raw.githubusercontent.com/cafeteru/claude-code-android/main/scripts/fix-ripgrep.sh"
 info "wiring Claude Code's Grep tool to system ripgrep"
 apt-get install $APT_OPTS ripgrep >/dev/null || warn "ripgrep install failed; to enable Grep/Glob later, run: curl -fsSL $FIX_RG_URL -o fix-ripgrep.sh && bash fix-ripgrep.sh"
 RG_BIN="$(command -v rg || true)"
@@ -176,7 +176,19 @@ if (fs.existsSync(p)) {
 }
 s.env = s.env || {};
 s.env.DISABLE_AUTOUPDATER = "1";
-fs.writeFileSync(p, JSON.stringify(s, null, 2));
+// Keep a copy, then replace the file in one step. A linked file is written where
+// it points, so the link stays.
+let target = p, mode = 0o600;
+if (fs.existsSync(p)) {
+  target = fs.realpathSync(p);
+  mode = fs.statSync(target).mode & 0o777;
+  const stamp = new Date().toISOString().replace(/[-:.TZ]/g, "");
+  fs.copyFileSync(target, p + ".bak-" + stamp, fs.constants.COPYFILE_EXCL);
+}
+const temp = target + ".tmp-" + process.pid;
+fs.writeFileSync(temp, JSON.stringify(s, null, 2), { mode });
+fs.chmodSync(temp, mode);
+fs.renameSync(temp, target);
 ' "$SETTINGS" || settings_rc=$?
 if [ "$settings_rc" -eq 3 ]; then
   fail "settings.json in ~/.claude is not a JSON object, so it was left unchanged. $CC_PIN is installed and locked, and ~/.bashrc holds the pin. Fix or move that file, then run this script again to add the pin to it."
@@ -193,7 +205,7 @@ Done. Open a new Termux session, then run:  claude
   Pinned to $CC_PIN, the legacy fallback. To move to the current native
   install later and keep your chats, login and settings, run migrate.sh:
 
-    curl -fsSL https://raw.githubusercontent.com/ferrumclaudepilgrim/claude-code-android/main/migrate.sh -o migrate.sh
+    curl -fsSL https://raw.githubusercontent.com/cafeteru/claude-code-android/main/migrate.sh -o migrate.sh
     bash migrate.sh
 
 DONE
