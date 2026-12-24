@@ -33,6 +33,8 @@ It asks two quick yes/no questions, then runs on its own. When it finishes, open
 claude
 ```
 
+**Updates:** when there is a new Claude Code or a new release of this repo, `claude` asks `¿Deseas actualizar ahora? [s/N]` ("update now?") as it starts. Answer `s` for yes; Enter keeps what you have.
+
 Want to read the script before it runs? Open [`install.sh`](install.sh) here, or run `less install.sh` after the first command.
 
 > [!IMPORTANT]
@@ -53,7 +55,7 @@ Path A is the quickest and lightest way to run Claude Code on your phone. Instal
 <details>
 <summary><strong>How updates work</strong></summary>
 
-The `claude` command this repo installs (the launcher) checks for a new Claude Code and a new release of this repo when you start it in a terminal, at most once an hour, and asks before updating (the question is in Spanish: answer `s` for yes). It checks new versions for startup crashes, keeps a previous one as a backup when available, and tries saved versions if a startup check detects a crash. It cannot recover without a usable saved version or catch every failure during use. To check right away, run `claude --update-now`. To see which release of this repo installed it, run `claude --cca-version`.
+The `claude` command this repo installs (the launcher) checks for a new Claude Code and a new release of this repo when you start it in a terminal, at most once an hour, and asks before updating (the question is in Spanish: answer `s` for yes). It checks new versions for startup crashes, keeps a previous one as a backup when available, and tries saved versions if a startup check detects a crash. It cannot recover without a usable saved version or catch every failure during use. Saying yes to a new release of this repo downloads and runs the current `install.sh`. `claude -p`, scripts and pipes never check or update, and `CCA_NO_UPDATE_CHECK=1` turns the question off ([all settings](docs/install.md#updating-claude-code-path-a)). To update Claude Code right away, run `claude --update-now`. To see which release of this repo installed it, run `claude --cca-version`.
 
 </details>
 
@@ -124,7 +126,7 @@ What can actually go wrong:
 - With storage access plus internet access, it can upload your photos, downloads, or documents.
 - Termux:API permissions (SMS, location, microphone, notifications) stay open to everything in Termux until you turn them off in Android settings.
 - ADB lets it tap, type, and take screenshots in many other apps, and wireless debugging opens a port other devices on your Wi-Fi can reach.
-- Path A trusts this repo's launcher to download and patch each new Claude Code for you. It checks that the download arrived intact, but it can't prove the source wasn't tampered with.
+- Path A trusts this repo's launcher and installer. Each Claude Code release is checked against Anthropic's signature before it is used, but this repo's own updates are not signed: saying yes to one runs whatever `install.sh` is on its `main` branch.
 
 Start safe:
 

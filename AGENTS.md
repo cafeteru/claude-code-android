@@ -21,8 +21,7 @@ Install scripts and guides for running Claude Code on Android (Termux, aarch64).
 | C helpers | `native/*.c`, then rebuild (see `native/README.md`) |
 
 - The closing message of `migrate.sh` is its own text: `embed.sh` does not rebuild it, so change it by hand when you change the one in `install.sh`.
-
-A function the launcher needs must also be listed in the `declare -f` line in `install.sh` and in `scripts/check-native-runtime.sh`.
+- A function the launcher needs must also be listed in the `declare -f` line in `install.sh` and in `scripts/check-native-runtime.sh`.
 - `native/execpath-shim.c` and `native/launcher-shim.c` are unchanged third-party files whose hashes are checked. Do not edit them.
 - Scripts use LF line endings.
 
@@ -39,7 +38,7 @@ In `tests/wrapper-update-tests.sh`, add new scenarios before scenario 9, which l
 
 ## Checks
 
-On the phone, run the checks for what you changed. The pull request runs all of them except `mutation-check.sh`, which is slow and runs only by hand: `gh workflow run mutation.yml --ref BRANCH`.
+On the phone, run the checks for what you changed. The pull request runs all of them except `mutation-check.sh`, which is slow and runs only by hand: `gh workflow run mutation.yml --ref BRANCH`. Run it when you change the installers, the launcher or their tests: its cases match exact text, so an ordinary edit can leave one testing nothing.
 
 ```bash
 shellcheck --shell=bash --severity=warning --exclude=SC2337 install.sh install-pinned.sh migrate.sh tests/*.sh scripts/*.sh examples/*.sh native/runtime-functions.sh
@@ -64,6 +63,7 @@ ShellCheck comes with the installer's developer tools, or `pkg install shellchec
 
 - No em-dashes and no prose double-dashes (flags and code are exempt).
 - Define terms a newcomer would not know.
+- The launcher's update question is in Spanish on purpose, as in `copilot-termux`. The rest of the program and the docs are in English.
 - Every version has its own `CHANGELOG.md` section saying what changed in it. A pull request with user-visible changes adds them under a dated heading for the new version (see Versions), leaving `[Unreleased]` empty above it.
 
 ## Versions
