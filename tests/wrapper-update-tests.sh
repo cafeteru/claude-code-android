@@ -696,7 +696,7 @@ grep -Fq 'Claude Code: 1.0.0 -> 9.9.9' "$ROOT/s14-no.tty" && grep -Fq '¿Deseas 
   && ok "s14: a new Claude Code is offered" || no "s14: a new Claude Code is offered"
 [ ! -e "$V/9.9.9" ] && ok "s14: answering n installs nothing" || no "s14: answering n installs nothing"
 ask_case s14-enter
-TTY_INPUT= on_tty "$ROOT/s14-enter.tty" "$W"
+TTY_INPUT='' on_tty "$ROOT/s14-enter.tty" "$W"
 [ ! -e "$V/9.9.9" ] && ok "s14: Enter alone means no" || no "s14: Enter alone means no"
 
 ask_case s14-pipe
