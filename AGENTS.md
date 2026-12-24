@@ -6,6 +6,7 @@ Install scripts and guides for running Claude Code on Android (Termux, aarch64).
 
 - This project is maintained at `cafeteru/claude-code-android` (`origin`). Never push, or open pull requests or issues, anywhere else. When opening a pull request, name it: `gh pr create --repo cafeteru/claude-code-android --base main`.
 - Keep the copyright and license notices in `LICENSE` and `native/LICENSE`. The license requires them.
+- After a pull request is merged, delete its branch both locally and on the remote (`origin`), so that only `main` is left. Use `git branch -D` locally, because squash merges do not count as merged for git, and `git push origin --delete BRANCH` on the remote. Then run `git fetch --prune origin`.
 
 ## Where to edit
 
