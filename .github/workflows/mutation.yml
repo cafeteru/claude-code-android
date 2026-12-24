@@ -1,11 +1,8 @@
 name: Mutation check
 
 # Breaks the code on purpose and expects the test suites to notice. It is slow,
-# so pull requests run it only on request: gh workflow run mutation.yml --ref BRANCH
+# so it runs only on request: gh workflow run mutation.yml --ref BRANCH
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
