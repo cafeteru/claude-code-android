@@ -56,3 +56,7 @@ The suites need `jq`, `gpg` and, for the SSRF guard, `node`. On Windows (Git Bas
 - No em-dashes and no prose double-dashes (flags and code are exempt).
 - Define terms a newcomer would not know.
 - Add user-visible changes to `CHANGELOG.md` under `[Unreleased]`.
+
+## Versions
+
+A pull request with user-visible changes raises the version: `VERSION`, the README badge, `docs/device-compatibility.md`, `CCA_VERSION` in the three scripts, and a dated heading in `CHANGELOG.md`. `scripts/check-metadata.sh` checks that they agree. Merging publishes the release (`.github/workflows/release.yml`), and installed launchers offer the update.

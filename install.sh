@@ -21,7 +21,7 @@
 set -euo pipefail
 
 # claude-code-android release; must match VERSION (checked by scripts/check-metadata.sh).
-CCA_VERSION="3.1.0"
+CCA_VERSION="3.2.0"
 
 info(){ printf '\033[0;36m[info]\033[0m  %s\n' "$1"; }
 ok(){   printf '\033[0;32m[ok]\033[0m    %s\n' "$1"; }

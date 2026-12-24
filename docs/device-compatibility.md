@@ -6,7 +6,7 @@ Find your phone, then check **which installer was used and who reported the resu
 
 ## Two Version Numbers
 
-Repository version `3.1.0` identifies these scripts and documents. `claude --version` identifies Anthropic's release, a separate number. A recorded Claude release says what was tested, not what a current native install will download. The pinned route stays on `2.1.112`.
+Repository version `3.2.0` identifies these scripts and documents. `claude --version` identifies Anthropic's release, a separate number. A recorded Claude release says what was tested, not what a current native install will download. The pinned route stays on `2.1.112`.
 
 ## Read the methods
 

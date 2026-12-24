@@ -7,7 +7,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Android-8%2B-brightgreen.svg" alt="Android 8+">
-  <img src="https://img.shields.io/badge/Repo-3.1.0-blue.svg" alt="Repository version 3.1.0">
+  <img src="https://img.shields.io/badge/Repo-3.2.0-blue.svg" alt="Repository version 3.2.0">
 </p>
 
 <p align="center">
