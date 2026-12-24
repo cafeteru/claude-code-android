@@ -17,6 +17,7 @@ Install scripts and guides for running Claude Code on Android (Termux, aarch64).
 | Shared installer and launcher functions | `native/runtime-functions.sh` |
 | Questions, optional packages, endings | the `prompts` block in `install.sh` |
 | Release download and verification | the `resolve-download-patch` block in `install.sh` |
+| The program that opens links with one tap | `native/claude-tap.py` |
 | C helpers | `native/*.c`, then rebuild (see `native/README.md`) |
 
 - A function the launcher needs must also be listed in the `declare -f` line in `install.sh` and in `scripts/check-native-runtime.sh`.
@@ -43,6 +44,7 @@ bash tests/installer-smoke-tests.sh
 bash tests/installer-routing-tests.sh
 bash tests/installer-prompt-tests.sh
 bash tests/ssrf-guard-tests.sh
+python3 tests/claude-tap-tests.py
 bash tests/native-runtime-tests.sh   # ARM64 Linux or Termux
 bash tests/mutation-check.sh         # ARM64 Linux or Termux
 ```

@@ -5,6 +5,7 @@
 #   native/runtime-payload.env and .b64  -> both installers
 #   native/runtime-functions.sh          -> both installers
 #   native/wrapper.sh.in                 -> both installers (the launcher heredoc)
+#   native/claude-tap.py                 -> both installers
 #   install.sh "prompts" and "resolve-download-patch" blocks -> migrate.sh
 #
 # Usage: bash scripts/embed.sh
@@ -53,6 +54,9 @@ for installer in "$root/install.sh" "$root/migrate.sh"; do
   replace "$installer" '^# Shared installer and generated-wrapper functions' '^# SYNC:END native-runtime' "$root/native/runtime-functions.sh" 0
   replace "$installer" '^cat > "\$WRAPPER" <<EOF$' '^EOF$' "$temp/wrapper" 1
 done
+
+# claude-tap goes into install.sh; the prompts block below carries it on.
+replace "$root/install.sh" "<<'CC_TAP'\$" '^CC_TAP$' "$root/native/claude-tap.py" 1
 
 for block in prompts resolve-download-patch; do
   awk -v name="$block" '

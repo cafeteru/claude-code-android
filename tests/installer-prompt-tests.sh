@@ -614,6 +614,37 @@ EOF
     || no "$name: every package install keeps package config files: $bare_apt"
 done
 
+# --- claude-tap: part of every install ---------------------------------------
+for installer in "$INSTALL_SH" "$MIGRATE_SH"; do
+  name="$(basename "$installer" .sh)"
+  tap="$(mktemp -d)"; mkdir -p "$tap/prefix/bin" "$tap/home/.claude"
+  printf '{"env":{"KEEP":"1"}}\n' > "$tap/home/.claude/settings.json"
+  run_tap(){
+    OUT="$( { cat "$ROOT/$name-harness.sh"; printf '%s\n' 'cc_install_tap'; } \
+      | HOME="$tap/home" PREFIX="$tap/prefix" CC_USE_INSTALLED_PREREQUISITES=1 "$BASH_BIN" /dev/stdin 2>&1 )"; RC=$?
+  }
+  if command -v python >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    run_tap; run_tap
+    [ $RC -eq 0 ] && [ -x "$tap/prefix/bin/claude-tap" ] && grep -q '^# claude-tap:' "$tap/prefix/bin/claude-tap" \
+      && ok "$name: installs claude-tap" || no "$name: installs claude-tap (rc=$RC, $OUT)"
+    [ "$(grep -c '^alias claude=claude-tap$' "$tap/home/.bashrc")" = 1 ] \
+      && ok "$name: adds the claude alias once" || no "$name: adds the claude alias once"
+    [ "$(jq -r '.env.KEEP + " " + .env.BROWSER' "$tap/home/.claude/settings.json")" = "1 $tap/prefix/bin/termux-open-url" ] \
+      && ok "$name: sets BROWSER and keeps other settings" || no "$name: sets BROWSER and keeps other settings"
+    printf '{"env":{"BROWSER":"mine"}}\n' > "$tap/home/.claude/settings.json"
+    printf "alias claude='mine'\n" > "$tap/home/.bashrc"
+    printf 'other\n' > "$tap/prefix/bin/claude-tap"
+    run_tap
+    [ "$(cat "$tap/prefix/bin/claude-tap")" = other ] && [ $RC -eq 0 ] \
+      && ok "$name: another program called claude-tap is kept" || no "$name: another program called claude-tap is kept"
+    rm "$tap/prefix/bin/claude-tap"; run_tap
+    [ "$(jq -r .env.BROWSER "$tap/home/.claude/settings.json")" = mine ] && [ "$(cat "$tap/home/.bashrc")" = "alias claude='mine'" ] \
+      && ok "$name: an existing BROWSER and claude alias are kept" || no "$name: an existing BROWSER and claude alias are kept"
+  fi
+  grep -q '^cc_install_tap$' "$installer" && ok "$name: runs cc_install_tap" || no "$name: runs cc_install_tap"
+  rm -rf "$tap"
+done
+
 # --- The search check picks a version to test --------------------------------
 # A refresh tests the version that last passed its startup check. Launchers
 # from 2.9.0 and 2.9.1 kept no such record, so there it tests the newest saved

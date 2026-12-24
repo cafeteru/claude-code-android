@@ -658,8 +658,9 @@ cc_choose_extras(){
   Always installed, because Claude
   Code needs them: package updates,
   curl, jq, which, termux-exec,
-  coreutils, tar, gzip, gnupg and
-  the glibc runtime.
+  coreutils, tar, gzip, gnupg, the
+  glibc runtime, and python with
+  claude-tap (one tap opens links).
 
   Your package config files are kept.
 
@@ -884,6 +885,121 @@ cc_recheck_after_extras(){
   cc_other_paths
   fail "Claude Code did not start after the optional package step: $VER"
 }
+# cc_install_tap: install claude-tap, so that one tap opens a link even when it
+# wraps (docs/tap-links.md). Part of every install. A failure here only warns:
+# claude itself works without it.
+cc_install_tap(){
+  local bin="$PREFIX/bin/claude-tap" temp settings="$HOME/.claude/settings.json"
+  if ! command -v python >/dev/null 2>&1; then
+    if [ "${CC_USE_INSTALLED_PREREQUISITES:-0}" = 1 ] \
+       || ! apt-get install -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold python >/dev/null; then
+      warn "Python is not installed, so links that wrap will not open with a tap. Run: pkg install python, then run this installer again."
+      return 0
+    fi
+  fi
+  if [ -e "$bin" ] && ! grep -q '^# claude-tap:' "$bin" 2>/dev/null; then
+    warn "$bin is another program; left as it is"
+    return 0
+  fi
+  temp="$(mktemp "$PREFIX/bin/.claude-tap.XXXXXX")" || { warn "could not install claude-tap"; return 0; }
+  cat > "$temp" <<'CC_TAP'
+#!/data/data/com.termux/files/usr/bin/python
+# claude-tap: runs claude and turns a tap (left click) into Ctrl+click,
+# so that one tap opens a link even when it wraps over several lines.
+# Links are also underlined and coloured.
+# Setup and limits: docs/tap-links.md
+import fcntl, os, pty, re, select, signal, sys, termios, tty
+
+CLICK = re.compile(rb'\x1b\[<0;(\d+;\d+[Mm])')
+PARTIAL = re.compile(rb'\x1b\[<[\d;]*$')
+# Hidden (OSC 8) link marker: a URL starts the link, an empty one ends it.
+LINK = re.compile(rb'\x1b\]8;[^;\x07\x1b]*;([^\x07\x1b]*)(?:\x07|\x1b\\)')
+LINK_PARTIAL = re.compile(rb'\x1b(?:\](?:8(?:;[^\x07\x1b]*\x1b?)?)?)?$')
+
+def highlight(m):
+    return m[0] + (b'\x1b[4;96m' if m[1] else b'\x1b[24;39m')
+
+CLAUDE = os.environ.get('PREFIX', '/data/data/com.termux/files/usr') + '/bin/claude'
+
+if not (os.isatty(0) and os.isatty(1)):
+    os.execv(CLAUDE, ['claude'] + sys.argv[1:])
+
+pid, fd = pty.fork()
+if pid == 0:
+    os.execv(CLAUDE, ['claude'] + sys.argv[1:])
+
+def resize(*_):
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, fcntl.ioctl(0, termios.TIOCGWINSZ, b'\0' * 8))
+
+def write_all(out, data):
+    while data:
+        data = data[os.write(out, data):]
+
+resize()
+signal.signal(signal.SIGWINCH, resize)
+for sig in (signal.SIGTERM, signal.SIGHUP):
+    signal.signal(sig, lambda s, _: os.kill(pid, s))
+saved = termios.tcgetattr(0)
+pending = b''
+held = b''  # output ending in an unfinished link marker
+try:
+    tty.setraw(0)
+    while True:
+        ready = select.select([0, fd], [], [], 0.05 if pending else 0.5 if held else None)[0]
+        if not ready:  # an unfinished sequence that never completed
+            write_all(fd, pending)
+            write_all(1, held)
+            pending = held = b''
+        if fd in ready:
+            try:
+                data = os.read(fd, 65536)
+            except OSError:
+                break
+            if not data:
+                break
+            data = LINK.sub(highlight, held + data)
+            cut = LINK_PARTIAL.search(data)
+            held = data[cut.start():] if cut else b''
+            write_all(1, data[:cut.start()] if cut else data)
+        if 0 in ready:
+            data = os.read(0, 4096)
+            if not data:
+                break
+            data = CLICK.sub(lambda m: b'\x1b[<16;' + m[1], pending + data)
+            cut = PARTIAL.search(data)
+            pending = data[cut.start():] if cut else b''
+            write_all(fd, data[:cut.start()] if cut else data)
+finally:
+    write_all(1, held)
+    termios.tcsetattr(0, termios.TCSAFLUSH, saved)
+
+status = os.waitpid(pid, 0)[1]
+code = os.waitstatus_to_exitcode(status)
+sys.exit(code if code >= 0 else 128 - code)
+CC_TAP
+  if ! { chmod 755 "$temp" && mv -f "$temp" "$bin"; }; then
+    rm -f "$temp"; warn "could not install claude-tap"; return 0
+  fi
+  ok "claude-tap installed at $bin"
+  # Android can block the default opener. A BROWSER already set is kept.
+  # settings.json was backed up and merged earlier in this run.
+  if temp="$(mktemp "$PREFIX/bin/.claude-tap.XXXXXX")" \
+     && jq --arg b "$PREFIX/bin/termux-open-url" '.env.BROWSER //= $b' "$settings" > "$temp" \
+     && [ -s "$temp" ] && cat "$temp" > "$settings"; then
+    :
+  else
+    warn "could not set BROWSER in $settings; see docs/tap-links.md"
+  fi
+  rm -f "$temp"
+  if grep -Eq '^[[:space:]]*alias claude=' "$HOME/.bashrc" 2>/dev/null; then
+    info "your .bashrc already has a claude alias; left as it is"
+  else
+    printf '\n# claude-code-android: one tap opens links ("command claude" skips it)\nalias claude=claude-tap\n' >> "$HOME/.bashrc"
+    ok "claude now starts claude-tap (alias in ~/.bashrc)"
+  fi
+  return 0
+}
+
 # SYNC:END prompts
 
 # --- Preflight ---
@@ -1532,6 +1648,9 @@ if ! grep -Fq 'native-install launcher discovery' "$HOME/.bashrc" 2>/dev/null; t
 else
   ok "PATH already includes ~/.local/bin in ~/.bashrc"
 fi
+
+# --- Links open with one tap ---
+cc_install_tap
 
 # Settings were merged before replacing the old install.
 

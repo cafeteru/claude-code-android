@@ -142,12 +142,14 @@ run_removal() {
 # new launcher's records fail. mv-mode "signal" sends TERM right after the
 # rename, with an exit trap that marks a rollback.
 # A fake npm on PATH deletes $PREFIX/bin/claude, as npm may do with its bin entry.
+# Termux keeps mv, rm and the other tools outside /usr/bin and /bin.
+TOOLS_DIR="$(dirname "$(command -v mv)")"
 run_publish() {
   local dir="$1" mvmode="$2" checkrc="${3:-0}" rmmode="${4:-}"
   mkdir -p "$dir/fakebin"
   printf '#!/bin/sh\ntouch "$PREFIX/npm-was-run"\nrm -f "$PREFIX/bin/claude"\nexit 0\n' > "$dir/fakebin/npm"
   chmod +x "$dir/fakebin/npm"
-  env -i HOME="$dir/home" PREFIX="$dir/prefix" PATH="$dir/fakebin:/usr/bin:/bin" "$BASH_BIN" -c '
+  env -i HOME="$dir/home" PREFIX="$dir/prefix" PATH="$dir/fakebin:$TOOLS_DIR:/usr/bin:/bin" "$BASH_BIN" -c '
     set -euo pipefail
     info() { :; }
     ok() { :; }
