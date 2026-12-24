@@ -43,6 +43,7 @@ bash tests/installer-smoke-tests.sh
 bash tests/installer-routing-tests.sh
 bash tests/installer-prompt-tests.sh
 bash tests/ssrf-guard-tests.sh
+python3 tests/claude-tap-tests.py
 bash tests/native-runtime-tests.sh   # ARM64 Linux or Termux
 bash tests/mutation-check.sh         # ARM64 Linux or Termux
 ```

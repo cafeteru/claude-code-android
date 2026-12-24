@@ -19,6 +19,7 @@ Get Claude running first. Then add the parts that help you build.
 
 - **[ADB](adb-wireless.md):** connect to Android's debugging interface for operations ordinary Termux cannot perform. Pair deliberately and turn wireless debugging off when finished.
 - **[Sensors](sensors.md):** compare access methods and dated device results. Available sensors and usable readings vary by phone.
+- **[Open links with one tap](tap-links.md):** an optional program for long links that Termux cuts at the line break.
 
 > [!TIP]
 > Start with one thing you want to build. Add instructions, tools, and phone access as that work needs them.

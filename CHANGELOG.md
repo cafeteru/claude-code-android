@@ -9,6 +9,7 @@
 ### Added
 
 - The installers and the launcher check that each Claude Code release from 2.1.89 is signed by Anthropic. The installer now installs `gnupg` for this. Run the install commands again to get it.
+- Optional [`claude-tap`](docs/add-ons/tap-links.md): one tap opens a link even when it wraps over several lines.
 - `scripts/check-termux-env.sh` checks the native components and `gpg`.
 - For maintainers: `scripts/embed.sh` rebuilds the shared parts of `install.sh` and `migrate.sh`.
 
